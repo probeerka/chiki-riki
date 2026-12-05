@@ -34,8 +34,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.widget.Toast;
 import androidx.annotation.StringRes;
-import com.google.common.collect.Iterables;
-import de.gultsch.common.Linkify;
+import de.gultsch.common.MiniUri;
 import eu.siacs.conversations.R;
 import eu.siacs.conversations.entities.Message;
 import eu.siacs.conversations.persistance.FileBackend;
@@ -124,25 +123,21 @@ public class ShareUtil {
         }
     }
 
-    public static void copyLinkToClipboard(final XmppActivity activity, final Message message) {
-        final var firstUri = Iterables.getFirst(Linkify.getLinks(message.getBody()), null);
-        if (firstUri == null) {
-            return;
-        }
+    public static void copyLinkToClipboard(final XmppActivity activity, final MiniUri uri) {
         final String clip;
-        if (SCHEMES_COPY_PATH_ONLY.contains(firstUri.getScheme())) {
-            clip = firstUri.getPath();
+        if (SCHEMES_COPY_PATH_ONLY.contains(uri.getScheme())) {
+            clip = uri.getPath();
         } else {
-            clip = firstUri.getRaw();
+            clip = uri.getRaw();
         }
         final @StringRes int label =
-                switch (firstUri.getScheme()) {
+                switch (uri.getScheme()) {
                     case "http", "https", "gemini" -> R.string.web_address;
                     case "xmpp" -> R.string.account_settings_jabber_id;
                     default -> R.string.uri;
                 };
         final @StringRes int toast =
-                switch (firstUri.getScheme()) {
+                switch (uri.getScheme()) {
                     case "http", "https", "gemini", "web+ap" -> R.string.url_copied_to_clipboard;
                     case "xmpp" -> R.string.jabber_id_copied_to_clipboard;
                     case "tel" -> R.string.copied_phone_number;

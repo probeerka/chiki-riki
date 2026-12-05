@@ -131,6 +131,7 @@ import eu.siacs.conversations.ui.util.SendButtonTool;
 import eu.siacs.conversations.ui.util.ShareUtil;
 import eu.siacs.conversations.ui.util.ToolbarUtils;
 import eu.siacs.conversations.ui.util.ViewUtil;
+import eu.siacs.conversations.ui.widget.ClickableMovementMethod;
 import eu.siacs.conversations.ui.widget.EditMessage;
 import eu.siacs.conversations.utils.AccountUtils;
 import eu.siacs.conversations.utils.CharSequences;
@@ -514,6 +515,7 @@ public class ConversationFragment extends XmppFragment
                 return true;
             };
     private Message selectedMessage;
+    private MiniUri selectedLink;
     private final OnClickListener mEnableAccountListener =
             new OnClickListener() {
                 @Override
@@ -1494,21 +1496,43 @@ public class ConversationFragment extends XmppFragment
 
     @Override
     public void onCreateContextMenu(@NonNull ContextMenu menu, View v, ContextMenuInfo menuInfo) {
+        final AdapterView.AdapterContextMenuInfo acmi = (AdapterContextMenuInfo) menuInfo;
+        // read before canceling; the cancel event resets the touched link
+        final String touchedLink = getTouchedLink(acmi.targetView);
         // This should cancel any remaining click events that would otherwise trigger links
         v.dispatchTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_CANCEL, 0f, 0f, 0));
         synchronized (this.messageList) {
             super.onCreateContextMenu(menu, v, menuInfo);
-            AdapterView.AdapterContextMenuInfo acmi = (AdapterContextMenuInfo) menuInfo;
             this.selectedMessage = this.messageList.get(acmi.position);
-            populateContextMenu(menu);
+            this.selectedLink = null;
+            populateContextMenu(menu, touchedLink);
         }
+    }
+
+    private static String getTouchedLink(final View messageItem) {
+        final View body = messageItem == null ? null : messageItem.findViewById(R.id.message_body);
+        return body instanceof TextView textView
+                ? ClickableMovementMethod.getTouchedLink(textView)
+                : null;
+    }
+
+    private static MiniUri getLinkToCopy(final String body, final String touchedLink) {
+        final var links = Linkify.getLinks(body);
+        if (touchedLink != null) {
+            for (final var link : links) {
+                if (link.getRaw().equals(touchedLink)) {
+                    return link;
+                }
+            }
+        }
+        return Iterables.getFirst(links, null);
     }
 
     private static boolean isAckedModerationDisclaimer() {
         return ackModeration.isAfter(Instant.now());
     }
 
-    private void populateContextMenu(final ContextMenu menu) {
+    private void populateContextMenu(final ContextMenu menu, final String touchedLink) {
         final Message m = this.selectedMessage;
         final Transferable t = m.getTransferable();
         if (m.getType() != Message.TYPE_STATUS && m.getType() != Message.TYPE_RTP_SESSION) {
@@ -1618,9 +1642,10 @@ public class ConversationFragment extends XmppFragment
                     && t == null) {
                 copyMessage.setVisible(true);
                 quoteMessage.setVisible(!showError && !MessageUtils.prepareQuote(m).isEmpty());
-                final var firstUri = Iterables.getFirst(Linkify.getLinks(m.getBody()), null);
-                if (firstUri != null) {
-                    final var scheme = firstUri.getScheme();
+                final var link = getLinkToCopy(m.getBody(), touchedLink);
+                this.selectedLink = link;
+                if (link != null) {
+                    final var scheme = link.getScheme();
                     final @StringRes int resForScheme =
                             switch (scheme) {
                                 case "xmpp" -> R.string.copy_jabber_id;
@@ -1722,7 +1747,9 @@ public class ConversationFragment extends XmppFragment
             ShareUtil.copyToClipboard(requireXmppActivity(), selectedMessage);
             return true;
         } else if (itemId == R.id.copy_link) {
-            ShareUtil.copyLinkToClipboard(requireXmppActivity(), selectedMessage);
+            if (selectedLink != null) {
+                ShareUtil.copyLinkToClipboard(requireXmppActivity(), selectedLink);
+            }
             return true;
         } else if (itemId == R.id.quote_message) {
             quoteMessage(selectedMessage);
