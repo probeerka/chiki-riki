@@ -1353,7 +1353,7 @@ public class MessageAdapter extends ArrayAdapter<Message> {
             final MaterialAlertDialogBuilder dialogBuilder =
                     new MaterialAlertDialogBuilder(activity);
             dialogBuilder.setTitle(emoji);
-            dialogBuilder.setMessage(UIHelper.concatNames(users));
+            dialogBuilder.setMessage(UIHelper.concatNames(users, false));
             dialogBuilder.create().show();
             return true;
         } else {
