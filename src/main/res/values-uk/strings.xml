@@ -818,7 +818,7 @@
     <string name="add_existing_account">Додати наявний обліковий запис</string>
     <string name="register_new_account">Зареєструвати новий обліковий запис</string>
     <string name="this_looks_like_a_domain">Це схоже на ім’я домену</string>
-    <string name="add_anway">Додати все одно</string>
+    <string name="add_anway">Все одно додати</string>
     <string name="this_looks_like_channel">Це схоже на адресу каналу</string>
     <string name="share_backup_files">Поділитися резервними копіями</string>
     <string name="conversations_backup">Резервна копія</string>
