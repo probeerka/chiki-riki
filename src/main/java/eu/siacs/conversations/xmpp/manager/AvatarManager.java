@@ -126,6 +126,17 @@ public class AvatarManager extends AbstractManager {
                 MoreExecutors.directExecutor());
     }
 
+    public ListenableFuture<Void> setAccessModel(final boolean open) {
+        final NodeConfiguration configuration =
+                open ? NodeConfiguration.OPEN : NodeConfiguration.PRESENCE;
+        final var pepManager = getManager(PepManager.class);
+        final var future =
+                Futures.allAsList(
+                        pepManager.reconfigureNode(Namespace.AVATAR_DATA, configuration),
+                        pepManager.reconfigureNode(Namespace.AVATAR_METADATA, configuration));
+        return Futures.transform(future, results -> null, MoreExecutors.directExecutor());
+    }
+
     private ListenableFuture<byte[]> fetch(final Jid address, final String itemId) {
         final var future = getManager(PubSubManager.class).fetchItem(address, itemId, Data.class);
         return Futures.transform(future, ByteContent::asBytes, MoreExecutors.directExecutor());

@@ -22,6 +22,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
+import com.google.common.util.concurrent.MoreExecutors;
 import eu.siacs.conversations.Config;
 import eu.siacs.conversations.R;
 import eu.siacs.conversations.databinding.ActivityPublishProfilePictureBinding;
@@ -108,6 +109,11 @@ public class PublishProfilePictureActivity extends XmppActivity
             final boolean open = !this.binding.contactOnly.isChecked();
             final var uri = this.avatarUri;
             if (uri == null) {
+                if (isAccessModelChanged()) {
+                    publishing = true;
+                    togglePublishButton(false, R.string.publishing);
+                    changeAccessModel(open);
+                }
                 return;
             }
             publishing = true;
@@ -126,6 +132,12 @@ public class PublishProfilePictureActivity extends XmppActivity
             }
             finish();
         });
+        this.binding.contactOnly.setOnCheckedChangeListener(
+                (v, checked) -> {
+                    if (support && avatarUri == null) {
+                        togglePublishButton(isAccessModelChanged(), R.string.publish);
+                    }
+                });
         this.binding.accountImage.setOnClickListener(v -> pickAvatar(null));
         this.defaultUri = PhoneHelper.getProfilePictureUri(getApplicationContext());
         if (savedInstanceState != null) {
@@ -244,6 +256,33 @@ public class PublishProfilePictureActivity extends XmppActivity
                 ContextCompat.getMainExecutor(getApplication()));
     }
 
+    private boolean isAccessModelChanged() {
+        final var current = this.accessModel;
+        return current != null
+                && this.binding.contactOnly.isChecked()
+                        != (current == NodeConfiguration.AccessModel.PRESENCE);
+    }
+
+    private void changeAccessModel(final boolean open) {
+        final var future =
+                account.getXmppConnection().getManager(AvatarManager.class).setAccessModel(open);
+        Futures.addCallback(
+                future,
+                new FutureCallback<>() {
+                    @Override
+                    public void onSuccess(final Void result) {
+                        onAvatarPublicationSucceeded();
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull final Throwable t) {
+                        Log.d(Config.LOGTAG, "could not change avatar access model", t);
+                        onAvatarPublicationFailed(R.string.error_publish_avatar_server_reject);
+                    }
+                },
+                MoreExecutors.directExecutor());
+    }
+
     private ListenableFuture<NodeConfiguration.AccessModel> getPepAccessModelOrCached(
             final Account account) {
         final var cached = this.accessModel;
@@ -324,7 +363,7 @@ public class PublishProfilePictureActivity extends XmppActivity
         }
         this.binding.accountImage.setImageBitmap(bitmap);
         if (support) {
-            togglePublishButton(uri != null, R.string.publish);
+            togglePublishButton(uri != null || isAccessModelChanged(), R.string.publish);
             this.binding.hintOrWarning.setVisibility(View.INVISIBLE);
         } else {
             togglePublishButton(false, R.string.publish);
@@ -348,7 +387,8 @@ public class PublishProfilePictureActivity extends XmppActivity
         final boolean status = enabled && !publishing;
         this.binding.publishButton.setText(publishing ? R.string.publishing : res);
         this.binding.publishButton.setEnabled(status);
-        this.binding.contactOnly.setEnabled(status);
+        // the access model can be changed without picking a new avatar
+        this.binding.contactOnly.setEnabled(support && !publishing);
     }
 
     public void refreshUiReal() {
