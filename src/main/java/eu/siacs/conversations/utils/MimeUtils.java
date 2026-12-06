@@ -48,9 +48,10 @@ public final class MimeUtils {
                     "video/3gpp", // .3gp files can contain audio, video or both
                     "video/3gpp2");
 
+    public static final String OPEN_DOCUMENT_TEXT_MIME = "application/vnd.oasis.opendocument.text";
+
     public static final List<String> WORD_DOCUMENT_MIMES =
             Arrays.asList(
-                    "application/vnd.oasis.opendocument.text",
                     "application/msword",
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 

@@ -424,6 +424,8 @@ public class UIHelper {
             return context.getString(R.string.image);
         } else if (mime.contains("pdf")) {
             return context.getString(R.string.pdf_document);
+        } else if (mime.equals(MimeUtils.OPEN_DOCUMENT_TEXT_MIME)) {
+            return context.getString(R.string.text_document);
         } else if (MimeUtils.WORD_DOCUMENT_MIMES.contains(mime)) {
             return context.getString(R.string.word_document);
         } else if (MediaAdapter.SHEET_MUSIC.contains(mime)) {

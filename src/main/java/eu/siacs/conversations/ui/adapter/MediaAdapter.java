@@ -66,6 +66,7 @@ public class MediaAdapter extends ListAdapter<Attachment, MediaAdapter.MediaView
                     .add("text/x-tex")
                     .add("text/plain")
                     .add("text/markdown")
+                    .add(MimeUtils.OPEN_DOCUMENT_TEXT_MIME)
                     .addAll(MimeUtils.WORD_DOCUMENT_MIMES)
                     .build();
 
