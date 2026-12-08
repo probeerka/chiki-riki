@@ -54,6 +54,15 @@ public class AbstractBookmarkManager extends AbstractManager {
         if (conversation == null) {
             return;
         }
+        if (getManager(BookmarkManager.class).isPendingAutoJoin(jid)) {
+            Log.d(
+                    Config.LOGTAG,
+                    getAccount().getJid().asBareJid()
+                            + ": not archiving MUC "
+                            + jid
+                            + ". auto join bookmark is still being published");
+            return;
+        }
         Log.d(
                 Config.LOGTAG,
                 getAccount().getJid().asBareJid() + ": archiving MUC " + jid + " after PEP update");

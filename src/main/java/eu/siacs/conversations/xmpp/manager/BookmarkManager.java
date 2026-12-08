@@ -22,12 +22,18 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class BookmarkManager extends AbstractManager {
 
     private final XmppConnectionService service;
 
     private final Map<Jid, Bookmark> bookmarks = new HashMap<>();
+
+    // addresses for which we are currently publishing an auto join bookmark. Until the server has
+    // acknowledged the publication, bookmarks we receive (for example the response to a fetch
+    // that was sent before) may be outdated and must not archive the conversation
+    private final Set<Jid> pendingAutoJoin = ConcurrentHashMap.newKeySet();
 
     public BookmarkManager(final XmppConnectionService service, final XmppConnection connection) {
         super(service.getApplicationContext(), connection);
@@ -63,6 +69,12 @@ public class BookmarkManager extends AbstractManager {
     }
 
     public void create(final Bookmark bookmark) {
+        final var address = bookmark.getAddress().asBareJid();
+        if (bookmark.isAutoJoin()) {
+            this.pendingAutoJoin.add(address);
+        } else {
+            this.pendingAutoJoin.remove(address);
+        }
         this.putBookmark(bookmark);
         final ListenableFuture<Void> future;
         if (getManager(NativeBookmarkManager.class).hasFeature()) {
@@ -78,6 +90,7 @@ public class BookmarkManager extends AbstractManager {
                 new FutureCallback<>() {
                     @Override
                     public void onSuccess(Void result) {
+                        pendingAutoJoin.remove(address);
                         Log.d(
                                 Config.LOGTAG,
                                 getAccount().getJid().asBareJid() + ": bookmark pushed");
@@ -85,6 +98,7 @@ public class BookmarkManager extends AbstractManager {
 
                     @Override
                     public void onFailure(@NonNull Throwable t) {
+                        pendingAutoJoin.remove(address);
                         Log.d(
                                 Config.LOGTAG,
                                 getAccount().getJid().asBareJid() + ": could not create bookmark",
@@ -155,6 +169,15 @@ public class BookmarkManager extends AbstractManager {
                 return;
             }
             if (pep && !bookmark.isAutoJoin()) {
+                if (isPendingAutoJoin(existing.getAddress())) {
+                    Log.d(
+                            Config.LOGTAG,
+                            getAccount().getJid().asBareJid()
+                                    + ": not archiving conference ("
+                                    + existing.getAddress()
+                                    + "). auto join bookmark is still being published");
+                    return;
+                }
                 Log.d(
                         Config.LOGTAG,
                         getAccount().getJid().asBareJid()
@@ -186,6 +209,10 @@ public class BookmarkManager extends AbstractManager {
             this.service.findOrCreateConversation(
                     getAccount(), bookmark.getFullAddress(), true, true, false);
         }
+    }
+
+    public boolean isPendingAutoJoin(final Jid address) {
+        return this.pendingAutoJoin.contains(address.asBareJid());
     }
 
     public Collection<Bookmark> getBookmarks() {
