@@ -534,6 +534,7 @@
     <string name="disable">Disable</string>
     <string name="selection_too_large">The selected area is too large</string>
     <string name="no_accounts">(No activated accounts)</string>
+    <string name="no_enabled_account">All your accounts are disabled. Enable one in “Manage accounts” first.</string>
     <string name="this_field_is_required">This field is required</string>
     <string name="correct_message">Edit</string>
     <string name="send_corrected_message">Send edited message</string>

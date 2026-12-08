@@ -156,6 +156,8 @@ public class EnterJidDialog extends DialogFragment implements OnBackendConnected
     private void handleEnter(final DialogEnterJidBinding binding, final String account) {
         final Jid accountJid;
         if (!binding.account.isEnabled() && account == null) {
+            binding.accountLayout.setError(
+                    binding.getRoot().getContext().getString(R.string.no_enabled_account));
             return;
         }
         try {
