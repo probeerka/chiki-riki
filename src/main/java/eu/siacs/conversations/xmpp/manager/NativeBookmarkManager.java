@@ -88,7 +88,9 @@ public class NativeBookmarkManager extends AbstractBookmarkManager {
                 continue;
             }
             final var manager = getManager(BookmarkManager.class);
-            manager.putBookmark(bookmark);
+            if (!manager.isOutdated(bookmark)) {
+                manager.putBookmark(bookmark);
+            }
             manager.processModifiedBookmark(bookmark, true);
             service.updateConversationUi();
         }

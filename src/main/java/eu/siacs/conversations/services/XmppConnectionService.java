@@ -2294,21 +2294,18 @@ public class XmppConnectionService extends Service {
         synchronized (this.conversations) {
             connection.getManager(MessageArchiveManager.class).kill(conversation);
             if (conversation.getMode() == Conversation.MODE_MULTI) {
-                // TODO always clean up bookmarks no matter if we are currently connected
                 // TODO always delete reference to conversation in bookmark
-                if (conversation.getAccount().getStatus() == Account.State.ONLINE) {
-                    final Bookmark existing = conversation.getBookmark();
-                    if (maySynchronizeWithBookmarks && existing != null) {
-                        if (conversation.getMucOptions().getError() == MucOptions.Error.DESTROYED) {
-                            deleteBookmark(account, existing);
-                        } else if (existing.isAutoJoin()) {
-                            final var bookmark =
-                                    ImmutableBookmark.builder()
-                                            .from(existing)
-                                            .isAutoJoin(false)
-                                            .build();
-                            createBookmark(bookmark.getAccount(), bookmark);
-                        }
+                // this also needs to happen while offline. otherwise the bookmark still says auto
+                // join and the conversation gets reopened on the next connect.
+                // BookmarkManager republishes the bookmark if the publication gets lost
+                final Bookmark existing = conversation.getBookmark();
+                if (maySynchronizeWithBookmarks && existing != null) {
+                    if (conversation.getMucOptions().getError() == MucOptions.Error.DESTROYED) {
+                        deleteBookmark(account, existing);
+                    } else if (existing.isAutoJoin()) {
+                        final var bookmark =
+                                ImmutableBookmark.builder().from(existing).isAutoJoin(false).build();
+                        createBookmark(bookmark.getAccount(), bookmark);
                     }
                 }
                 connection.getManager(MultiUserChatManager.class).leave(conversation);

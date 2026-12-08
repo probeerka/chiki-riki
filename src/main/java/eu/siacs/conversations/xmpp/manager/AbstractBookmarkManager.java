@@ -35,6 +35,7 @@ public class AbstractBookmarkManager extends AbstractManager {
             this.processDeletedBookmarks(previousBookmarks);
         }
         manager.setBookmarks(bookmarks);
+        manager.republishLostBookmarks();
     }
 
     protected void processDeletedBookmarks(final Collection<Jid> bookmarks) {

@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeoutException;
 
 public class BookmarkManager extends AbstractManager {
 
@@ -30,10 +31,14 @@ public class BookmarkManager extends AbstractManager {
 
     private final Map<Jid, Bookmark> bookmarks = new HashMap<>();
 
-    // addresses for which we are currently publishing an auto join bookmark. Until the server has
-    // acknowledged the publication, bookmarks we receive (for example the response to a fetch
-    // that was sent before) may be outdated and must not archive the conversation
-    private final Set<Jid> pendingAutoJoin = ConcurrentHashMap.newKeySet();
+    // bookmarks we published that the server has not acknowledged yet. Bookmarks we receive in the
+    // meantime (for example the response to a fetch that was sent before the publication) may be
+    // outdated and must neither archive nor reopen the conversation
+    private final Map<Jid, Bookmark> unconfirmed = new ConcurrentHashMap<>();
+
+    // bookmarks whose publication was lost with the connection (for example a chat closed while
+    // offline). They are published again once bookmarks have been fetched on the next session
+    private final Map<Jid, Bookmark> republish = new ConcurrentHashMap<>();
 
     public BookmarkManager(final XmppConnectionService service, final XmppConnection connection) {
         super(service.getApplicationContext(), connection);
@@ -70,11 +75,8 @@ public class BookmarkManager extends AbstractManager {
 
     public void create(final Bookmark bookmark) {
         final var address = bookmark.getAddress().asBareJid();
-        if (bookmark.isAutoJoin()) {
-            this.pendingAutoJoin.add(address);
-        } else {
-            this.pendingAutoJoin.remove(address);
-        }
+        this.unconfirmed.put(address, bookmark);
+        this.republish.remove(address);
         this.putBookmark(bookmark);
         final ListenableFuture<Void> future;
         if (getManager(NativeBookmarkManager.class).hasFeature()) {
@@ -90,7 +92,7 @@ public class BookmarkManager extends AbstractManager {
                 new FutureCallback<>() {
                     @Override
                     public void onSuccess(Void result) {
-                        pendingAutoJoin.remove(address);
+                        unconfirmed.remove(address, bookmark);
                         Log.d(
                                 Config.LOGTAG,
                                 getAccount().getJid().asBareJid() + ": bookmark pushed");
@@ -98,7 +100,13 @@ public class BookmarkManager extends AbstractManager {
 
                     @Override
                     public void onFailure(@NonNull Throwable t) {
-                        pendingAutoJoin.remove(address);
+                        if (t instanceof TimeoutException
+                                && unconfirmed.get(address) == bookmark) {
+                            // the connection was lost before the server answered
+                            republish.put(address, bookmark);
+                        } else {
+                            unconfirmed.remove(address, bookmark);
+                        }
                         Log.d(
                                 Config.LOGTAG,
                                 getAccount().getJid().asBareJid() + ": could not create bookmark",
@@ -109,6 +117,9 @@ public class BookmarkManager extends AbstractManager {
     }
 
     public void delete(final Bookmark bookmark) {
+        final var address = bookmark.getAddress().asBareJid();
+        this.unconfirmed.remove(address);
+        this.republish.remove(address);
         this.removeBookmark(bookmark);
         final ListenableFuture<Void> future;
         if (getManager(NativeBookmarkManager.class).hasFeature()) {
@@ -163,21 +174,21 @@ public class BookmarkManager extends AbstractManager {
     }
 
     public void processModifiedBookmark(final Bookmark bookmark, final boolean pep) {
+        if (isOutdated(bookmark)) {
+            Log.d(
+                    Config.LOGTAG,
+                    getAccount().getJid().asBareJid()
+                            + ": ignoring outdated bookmark for "
+                            + bookmark.getAddress()
+                            + ". our own change has not been acknowledged yet");
+            return;
+        }
         final var existing = this.service.find(bookmark);
         if (existing != null) {
             if (existing.getMode() != Conversation.MODE_MULTI) {
                 return;
             }
             if (pep && !bookmark.isAutoJoin()) {
-                if (isPendingAutoJoin(existing.getAddress())) {
-                    Log.d(
-                            Config.LOGTAG,
-                            getAccount().getJid().asBareJid()
-                                    + ": not archiving conference ("
-                                    + existing.getAddress()
-                                    + "). auto join bookmark is still being published");
-                    return;
-                }
                 Log.d(
                         Config.LOGTAG,
                         getAccount().getJid().asBareJid()
@@ -211,8 +222,30 @@ public class BookmarkManager extends AbstractManager {
         }
     }
 
+    /**
+     * @return true if we have changed the auto join flag of this bookmark ourselves and the server
+     *     has not acknowledged that change yet
+     */
+    public boolean isOutdated(final Bookmark bookmark) {
+        final var local = this.unconfirmed.get(bookmark.getAddress().asBareJid());
+        return local != null && local.isAutoJoin() != bookmark.isAutoJoin();
+    }
+
     public boolean isPendingAutoJoin(final Jid address) {
-        return this.pendingAutoJoin.contains(address.asBareJid());
+        final var local = this.unconfirmed.get(address.asBareJid());
+        return local != null && local.isAutoJoin();
+    }
+
+    public void republishLostBookmarks() {
+        for (final var bookmark : ImmutableList.copyOf(this.republish.values())) {
+            Log.d(
+                    Config.LOGTAG,
+                    getAccount().getJid().asBareJid()
+                            + ": publishing bookmark for "
+                            + bookmark.getAddress()
+                            + " again. previous attempt was lost with the connection");
+            create(bookmark);
+        }
     }
 
     public Collection<Bookmark> getBookmarks() {
@@ -225,6 +258,8 @@ public class BookmarkManager extends AbstractManager {
         synchronized (this.bookmarks) {
             this.bookmarks.clear();
             this.bookmarks.putAll(bookmarks);
+            // keep our own changes the server has not acknowledged yet
+            this.bookmarks.putAll(this.unconfirmed);
         }
     }
 
