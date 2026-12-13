@@ -1318,9 +1318,9 @@ public class NotificationService {
 
     private Builder buildSingleConversations(
             final ArrayList<Message> messages, final boolean notify) {
+        final String channel = channelFor(notify, latestMessage(messages));
         final Builder notificationBuilder =
-                new NotificationCompat.Builder(
-                        mXmppConnectionService, channelFor(notify, latestMessage(messages)));
+                new NotificationCompat.Builder(mXmppConnectionService, channel);
         if (messages.isEmpty()) {
             return notificationBuilder;
         }
