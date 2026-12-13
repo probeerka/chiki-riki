@@ -1041,6 +1041,10 @@ public class ConversationFragment extends XmppFragment
     }
 
     private void sendMessage() {
+        sendMessage("normal");
+    }
+
+    private void sendMessage(final String notifyMode) {
         if (mediaPreviewAdapter.hasAttachments()) {
             commitAttachments();
             return;
@@ -1069,6 +1073,7 @@ public class ConversationFragment extends XmppFragment
                 throw new IllegalStateException("Could not update message after edit");
             }
         }
+        message.setNotifyMode(notifyMode);
         if (conversation.getNextEncryption() == Message.ENCRYPTION_PGP) {
             sendPgpMessage(message);
         } else {
@@ -1421,6 +1426,28 @@ public class ConversationFragment extends XmppFragment
         });
 
         binding.textSendButton.setOnClickListener(this.mSendButtonListener);
+
+        binding.textSendButton.setOnLongClickListener(
+                v -> {
+                    final Editable text = binding.textInput.getText();
+                    if (text == null || text.toString().isEmpty()) {
+                        return false;
+                    }
+                    final PopupMenu popupMenu =
+                            new PopupMenu(requireContext(), binding.textSendButton);
+                    final MenuItem sendVibrateItem =
+                            popupMenu.getMenu().add("Отправить только с вибро");
+                    popupMenu.setOnMenuItemClickListener(
+                            item -> {
+                                if (item == sendVibrateItem) {
+                                    sendMessage("vibrate");
+                                    return true;
+                                }
+                                return false;
+                            });
+                    popupMenu.show();
+                    return true;
+                });
 
         binding.scrollToBottomButton.setOnClickListener(this.mScrollButtonListener);
         binding.messagesView.setOnScrollListener(mOnScrollListener);
