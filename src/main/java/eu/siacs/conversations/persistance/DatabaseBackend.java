@@ -480,7 +480,7 @@ public class DatabaseBackend extends SQLiteOpenHelper {
                         + " NUMBER DEFAULT 1, "
                         + Message.OOB
                         + " INTEGER, "
-                        + Message.ERROR"normal"
+                        + Message.ERROR_MESSAGE
                         + " TEXT,"
                         + Message.READ_BY_MARKERS
                         + " TEXT,"
