@@ -1213,10 +1213,17 @@ public class NotificationService {
     }
 
     private Builder buildMultipleConversation(final boolean notify) {
+        final boolean vibrate =
+                notify
+                        && notifications.values().stream()
+                                .flatMap(List::stream)
+                                .anyMatch(m -> "vibrate".equals(m.getNotifyMode()));
+        final var channel =
+                vibrate
+                        ? MESSAGES_VIBRATE_NOTIFICATION_CHANNEL
+                        : notify ? MESSAGES_NOTIFICATION_CHANNEL : "silent_messages";
         final Builder mBuilder =
-                new NotificationCompat.Builder(
-                        mXmppConnectionService,
-                        notify ? MESSAGES_NOTIFICATION_CHANNEL : "silent_messages");
+                new NotificationCompat.Builder(mXmppConnectionService, channel);
         final NotificationCompat.InboxStyle style = new NotificationCompat.InboxStyle();
         style.setBigContentTitle(
                 mXmppConnectionService
@@ -1283,7 +1290,8 @@ public class NotificationService {
     private Builder buildSingleConversations(
             final ArrayList<Message> messages, final boolean notify) {
         final boolean vibrate =
-                messages.stream().anyMatch(m -> "vibrate".equals(m.getNotifyMode()));
+                notify
+                        && messages.stream().anyMatch(m -> "vibrate".equals(m.getNotifyMode()));
         final var channel =
                 vibrate
                         ? MESSAGES_VIBRATE_NOTIFICATION_CHANNEL
