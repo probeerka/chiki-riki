@@ -113,8 +113,6 @@ public class NotificationService {
             NOTIFICATION_ID_MULTIPLIER * 14;
     private final XmppConnectionService mXmppConnectionService;
     private final LinkedHashMap<String, ArrayList<Message>> notifications = new LinkedHashMap<>();
-    private final Map<String, String> mConversationChannels = new HashMap<>();
-    private String mActiveSummaryChannel = null;
     private final HashMap<Conversation, AtomicInteger> mBacklogMessageCounter = new HashMap<>();
     private final LinkedHashMap<Conversational, MissedCallsInfo> mMissedCalls =
             new LinkedHashMap<>();
@@ -126,6 +124,7 @@ public class NotificationService {
             "incoming_calls_channel#";
     public static final String MESSAGES_NOTIFICATION_CHANNEL = "messages";
     public static final String MESSAGES_VIBRATE_NOTIFICATION_CHANNEL = "messages_vibrate";
+    public static final String SILENT_MESSAGES_NOTIFICATION_CHANNEL = "silent_messages";
 
     NotificationService(final XmppConnectionService service) {
         this.mXmppConnectionService = service;
@@ -876,7 +875,6 @@ public class NotificationService {
             markAsReadIfHasDirectReply(conversation);
             if (notifications.remove(conversation.getUuid()) != null) {
                 cancel(conversation.getUuid(), NOTIFICATION_ID);
-                mConversationChannels.remove(conversation.getUuid());
                 updateNotification(false, null, true);
             }
         }
@@ -972,7 +970,6 @@ public class NotificationService {
 
         if (notifications.isEmpty()) {
             cancel(NOTIFICATION_ID);
-            mActiveSummaryChannel = null;
         } else {
             final Builder mBuilder;
             if (notifications.size() == 1 && Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
@@ -1000,23 +997,9 @@ public class NotificationService {
                         modifyForSoundVibrationAndLight(singleBuilder, notifyThis, preferences);
                         singleBuilder.setGroup(MESSAGES_GROUP);
                         setNotificationColor(singleBuilder);
-                        final String channel =
-                                channelFor(notifyThis, latestMessage(entry.getValue()));
-                        final String previous = mConversationChannels.put(uuid, channel);
-                        if (previous != null && !previous.equals(channel)) {
-                            // channel of an already posted notification is changing; cancel
-                            // first so the system does a fresh post and honors the sound of
-                            // the new channel instead of updating in place
-                            cancel(uuid, NOTIFICATION_ID);
-                        }
                         notify(entry.getKey(), NOTIFICATION_ID, singleBuilder.build());
                     }
                 }
-                final String channel = channelFor(notify, latestMessage());
-                if (mActiveSummaryChannel != null && !mActiveSummaryChannel.equals(channel)) {
-                    cancel(NOTIFICATION_ID);
-                }
-                mActiveSummaryChannel = channel;
                 notify(NOTIFICATION_ID, mBuilder.build());
             }
         }
@@ -1235,7 +1218,7 @@ public class NotificationService {
         if (notify && latest != null && "vibrate".equals(latest.getNotifyMode())) {
             return MESSAGES_VIBRATE_NOTIFICATION_CHANNEL;
         }
-        return notify ? MESSAGES_NOTIFICATION_CHANNEL : "silent_messages";
+        return notify ? MESSAGES_NOTIFICATION_CHANNEL : SILENT_MESSAGES_NOTIFICATION_CHANNEL;
     }
 
     private static Message latestMessage(final List<Message> messages) {
@@ -1253,6 +1236,7 @@ public class NotificationService {
         final Builder mBuilder =
                 new NotificationCompat.Builder(
                         mXmppConnectionService, channelFor(notify, latestMessage()));
+        mBuilder.setOnlyAlertOnce(false);
         final NotificationCompat.InboxStyle style = new NotificationCompat.InboxStyle();
         style.setBigContentTitle(
                 mXmppConnectionService
@@ -1321,6 +1305,7 @@ public class NotificationService {
         final String channel = channelFor(notify, latestMessage(messages));
         final Builder notificationBuilder =
                 new NotificationCompat.Builder(mXmppConnectionService, channel);
+        notificationBuilder.setOnlyAlertOnce(false);
         if (messages.isEmpty()) {
             return notificationBuilder;
         }
