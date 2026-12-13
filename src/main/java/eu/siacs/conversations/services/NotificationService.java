@@ -75,6 +75,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -112,6 +113,8 @@ public class NotificationService {
             NOTIFICATION_ID_MULTIPLIER * 14;
     private final XmppConnectionService mXmppConnectionService;
     private final LinkedHashMap<String, ArrayList<Message>> notifications = new LinkedHashMap<>();
+    private final Map<String, String> mConversationChannels = new HashMap<>();
+    private String mActiveSummaryChannel = null;
     private final HashMap<Conversation, AtomicInteger> mBacklogMessageCounter = new HashMap<>();
     private final LinkedHashMap<Conversational, MissedCallsInfo> mMissedCalls =
             new LinkedHashMap<>();
@@ -873,6 +876,7 @@ public class NotificationService {
             markAsReadIfHasDirectReply(conversation);
             if (notifications.remove(conversation.getUuid()) != null) {
                 cancel(conversation.getUuid(), NOTIFICATION_ID);
+                mConversationChannels.remove(conversation.getUuid());
                 updateNotification(false, null, true);
             }
         }
@@ -968,6 +972,7 @@ public class NotificationService {
 
         if (notifications.isEmpty()) {
             cancel(NOTIFICATION_ID);
+            mActiveSummaryChannel = null;
         } else {
             final Builder mBuilder;
             if (notifications.size() == 1 && Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
@@ -995,9 +1000,23 @@ public class NotificationService {
                         modifyForSoundVibrationAndLight(singleBuilder, notifyThis, preferences);
                         singleBuilder.setGroup(MESSAGES_GROUP);
                         setNotificationColor(singleBuilder);
+                        final String channel =
+                                channelFor(notifyThis, latestMessage(entry.getValue()));
+                        final String previous = mConversationChannels.put(uuid, channel);
+                        if (previous != null && !previous.equals(channel)) {
+                            // channel of an already posted notification is changing; cancel
+                            // first so the system does a fresh post and honors the sound of
+                            // the new channel instead of updating in place
+                            cancel(uuid, NOTIFICATION_ID);
+                        }
                         notify(entry.getKey(), NOTIFICATION_ID, singleBuilder.build());
                     }
                 }
+                final String channel = channelFor(notify, latestMessage());
+                if (mActiveSummaryChannel != null && !mActiveSummaryChannel.equals(channel)) {
+                    cancel(NOTIFICATION_ID);
+                }
+                mActiveSummaryChannel = channel;
                 notify(NOTIFICATION_ID, mBuilder.build());
             }
         }
@@ -1212,18 +1231,28 @@ public class NotificationService {
         setNotificationColor(builder);
     }
 
+    private static String channelFor(final boolean notify, final Message latest) {
+        if (notify && latest != null && "vibrate".equals(latest.getNotifyMode())) {
+            return MESSAGES_VIBRATE_NOTIFICATION_CHANNEL;
+        }
+        return notify ? MESSAGES_NOTIFICATION_CHANNEL : "silent_messages";
+    }
+
+    private static Message latestMessage(final List<Message> messages) {
+        return messages.isEmpty() ? null : Iterables.getLast(messages);
+    }
+
+    private Message latestMessage() {
+        return notifications.values().stream()
+                .flatMap(List::stream)
+                .max(Comparator.comparingLong(Message::getTimeSent))
+                .orElse(null);
+    }
+
     private Builder buildMultipleConversation(final boolean notify) {
-        final boolean vibrate =
-                notify
-                        && notifications.values().stream()
-                                .flatMap(List::stream)
-                                .anyMatch(m -> "vibrate".equals(m.getNotifyMode()));
-        final var channel =
-                vibrate
-                        ? MESSAGES_VIBRATE_NOTIFICATION_CHANNEL
-                        : notify ? MESSAGES_NOTIFICATION_CHANNEL : "silent_messages";
         final Builder mBuilder =
-                new NotificationCompat.Builder(mXmppConnectionService, channel);
+                new NotificationCompat.Builder(
+                        mXmppConnectionService, channelFor(notify, latestMessage()));
         final NotificationCompat.InboxStyle style = new NotificationCompat.InboxStyle();
         style.setBigContentTitle(
                 mXmppConnectionService
@@ -1289,15 +1318,9 @@ public class NotificationService {
 
     private Builder buildSingleConversations(
             final ArrayList<Message> messages, final boolean notify) {
-        final boolean vibrate =
-                notify
-                        && messages.stream().anyMatch(m -> "vibrate".equals(m.getNotifyMode()));
-        final var channel =
-                vibrate
-                        ? MESSAGES_VIBRATE_NOTIFICATION_CHANNEL
-                        : notify ? MESSAGES_NOTIFICATION_CHANNEL : "silent_messages";
         final Builder notificationBuilder =
-                new NotificationCompat.Builder(mXmppConnectionService, channel);
+                new NotificationCompat.Builder(
+                        mXmppConnectionService, channelFor(notify, latestMessage(messages)));
         if (messages.isEmpty()) {
             return notificationBuilder;
         }
