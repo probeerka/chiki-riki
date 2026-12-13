@@ -35,6 +35,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: >
           ./gradlew assembleConversationsFreeRelease
+          --build-cache
           -Dorg.gradle.java.home=$JAVA_HOME
           -Pandroid.injected.signing.store.file=$KEYSTORE_PATH
           -Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD

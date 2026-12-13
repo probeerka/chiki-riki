@@ -121,11 +121,10 @@ android {
 
     splits {
         abi {
-            universalApk = true
-            enable = true
+            enable true
             reset()
-            //noinspection ChromeOsAbiSupport
-            include(abiCodes.keySet() as String[])
+            include "armeabi-v7a"
+            universalApk false
         }
     }
 
