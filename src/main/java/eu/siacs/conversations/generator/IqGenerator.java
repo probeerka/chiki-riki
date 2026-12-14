@@ -3,6 +3,7 @@ package eu.siacs.conversations.generator;
 import android.os.Bundle;
 import android.util.Base64;
 import android.util.Log;
+import androidx.annotation.Nullable;
 import eu.siacs.conversations.Config;
 import eu.siacs.conversations.crypto.axolotl.AxolotlService;
 import eu.siacs.conversations.services.XmppConnectionService;
@@ -155,6 +156,57 @@ public class IqGenerator extends AbstractGenerator {
         if (data != null) {
             configure.addChild(data);
         }
+        return packet;
+    }
+
+    /**
+     * Wraps a fully prepared message stanza into an IQ request that asks the server to deliver
+     * the message at the given point in time (urn:custom:scheduled).
+     *
+     * @param to bare jid of the account itself
+     * @param deliverAtSeconds unix timestamp (in seconds) at which the server must deliver the
+         *     message
+     * @param message the message stanza exactly as it would have been sent out directly
+     */
+    public Iq scheduleMessage(
+            final Jid to,
+            final long deliverAtSeconds,
+            final im.conversations.android.xmpp.model.stanza.Message message) {
+        final Iq packet = new Iq(Iq.Type.SET);
+        packet.setTo(to);
+        final Element schedule = packet.addChild("schedule", Namespace.SCHEDULED);
+        schedule.setAttribute("deliver_at", deliverAtSeconds);
+        schedule.addChild(message);
+        return packet;
+    }
+
+    /**
+     * Requests the list of messages the server has scheduled for the account
+     * (urn:custom:scheduled).
+     *
+     * @param to bare jid of the account itself
+     * @param filterJid optional counterpart jid to filter the list on
+     */
+    public Iq queryScheduledMessages(final Jid to, @Nullable final Jid filterJid) {
+        final Iq packet = new Iq(Iq.Type.GET);
+        packet.setTo(to);
+        final Element query = packet.addChild("query", Namespace.SCHEDULED);
+        if (filterJid != null) {
+            query.setAttribute("jid", filterJid);
+        }
+        return packet;
+    }
+
+    /**
+     * Requests the cancellation of a previously scheduled message (urn:custom:scheduled).
+     *
+     * @param to bare jid of the account itself
+     * @param messageId the id of the scheduled message as reported by the server
+     */
+    public Iq cancelScheduledMessage(final Jid to, final String messageId) {
+        final Iq packet = new Iq(Iq.Type.SET);
+        packet.setTo(to);
+        packet.addChild("cancel", Namespace.SCHEDULED).setAttribute("id", messageId);
         return packet;
     }
 }
