@@ -956,8 +956,8 @@
     <string name="contact_list_integration_not_available">Kişiler entegrasyonu mevcut değil</string>
     <string name="privacy_policy">Gizlilik politikası</string>
     <string name="title_activity_share_with">Şununla paylaş…</string>
-    <string name="incoming_call_duration_timestamp">Gelen arama (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Giden arama (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Gelen arama (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Giden arama (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">Giden arama · %s</string>
     <string name="unverified_devices">Doğrulanmamış bir cihaz kullanıyorsunuz. Aktif MITM (Ortadaki Adam) saldırılarını önlemek için diğer cihazlarınızda QR kodunu okutarak doğrulama yapın.</string>
     <string name="report_spam_and_block">Spam bildir ve kişiyi engelle</string>

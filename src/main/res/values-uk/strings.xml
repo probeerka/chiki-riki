@@ -958,8 +958,8 @@
     <string name="delivery_failed_channel_name">Ненадіслані повідомлення</string>
     <string name="foreground_service_channel_description">Показує постійне сповіщення про те, що %1$s працює.</string>
     <string name="missed_call_timestamp">Пропущений виклик · %s</string>
-    <string name="incoming_call_duration_timestamp">Вхідний виклик (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Вихідний виклик (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Вхідний виклик (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Вихідний виклик (%1$s) · %2$s</string>
     <string name="rtp_state_reconnecting">Повторне з’єднання</string>
     <string name="reconnecting_call">Повторний виклик</string>
     <string name="reconnecting_video_call">Повторний відеовиклик</string>

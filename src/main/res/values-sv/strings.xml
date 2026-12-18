@@ -958,13 +958,13 @@
     <string name="contact_uses_unverified_keys">Din kontakt använder overifierade enheter. Skanna deras QR-kod för att utföra en verifiering och för att förhindra aktiva MITM-attacker.</string>
     <string name="delete_from_server">Ta bort kontot från servern</string>
     <string name="report_spam_and_block">Rapportera spam och blockera spammaren</string>
-    <string name="incoming_call_duration_timestamp">Inkommande samtal (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Inkommande samtal (%1$s) · %2$s</string>
     <string name="log_out">Logga ut</string>
     <string name="group_chats">Gruppchattar</string>
     <string name="outdated_backup_file_format">Du försöker importera ett föråldrat filformat för säkerhetskopiering</string>
     <string name="search_group_chats">Sök gruppchattar</string>
     <string name="decline">Neka</string>
-    <string name="outgoing_call_duration_timestamp">Utgående samtal (%s) · %s</string>
+    <string name="outgoing_call_duration_timestamp">Utgående samtal (%1$s) · %2$s</string>
     <string name="account_state_logged_out">Utloggad</string>
     <string name="unverified_devices">Du använder overifierade enheter. Skanna QR-kod på dina andra enheter, för att utföra en verifiering och för att förhindra aktiva MITM-attacker.</string>
     <string name="outgoing_call_timestamp">Utgående samtal · %s</string>

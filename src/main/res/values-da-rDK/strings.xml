@@ -936,8 +936,8 @@
     <string name="pref_up_push_account_summary">Den konto, hvorigennem push-beskeder modtages.</string>
     <string name="unified_push_distributor">UnifiedPush-distributør</string>
     <string name="outgoing_call_timestamp">Udgående opkald · %s</string>
-    <string name="outgoing_call_duration_timestamp">Udgående opkald (%s) · %s</string>
-    <string name="incoming_call_duration_timestamp">Indkommende opkald (%s) · %s</string>
+    <string name="outgoing_call_duration_timestamp">Udgående opkald (%1$s) · %2$s</string>
+    <string name="incoming_call_duration_timestamp">Indkommende opkald (%1$s) · %2$s</string>
     <string name="delete_from_server">Fjern konto fra server</string>
     <string name="title_activity_share_with">Del med…</string>
     <string name="title_activity_new_chat">Ny chat</string>

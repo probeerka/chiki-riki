@@ -918,8 +918,8 @@
     <string name="unified_push_distributor">UnifiedPush 分发程序</string>
     <string name="pref_up_push_account_summary">接收推送消息的账号。</string>
     <string name="decline">拒绝</string>
-    <string name="incoming_call_duration_timestamp">来电（%s）· %s</string>
-    <string name="outgoing_call_duration_timestamp">去电（%s）· %s</string>
+    <string name="incoming_call_duration_timestamp">来电（%1$s）· %2$s</string>
+    <string name="outgoing_call_duration_timestamp">去电（%1$s）· %2$s</string>
     <string name="outgoing_call_timestamp">去电 · %s</string>
     <string name="could_not_delete_account_from_server">无法从服务器删除账号</string>
     <string name="group_chats">群聊</string>

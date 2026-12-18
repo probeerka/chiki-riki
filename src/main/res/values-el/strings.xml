@@ -958,8 +958,8 @@
     <string name="enable_account_to_delete">Αυτός ο λογαριασμός είναι απενεργοποιημένος. Ενεργοποιήστε τον για να τον διαγράψετε από τον διακομιστή.</string>
     <string name="rtp_state_content_add_video">Μετάβαση σε βιντεοκλήση;</string>
     <string name="rtp_state_contact_offline">Η επαφή δεν είναι διαθέσιμη</string>
-    <string name="incoming_call_duration_timestamp">Εισερχόμενη κλήση (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Εξερχόμενη κλήση (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Εισερχόμενη κλήση (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Εξερχόμενη κλήση (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">Εξερχόμενη κλήση · %s</string>
     <plurals name="n_missed_calls_from_x">
         <item quantity="one">%1$d αναπάντητη κλήση από %2$s</item>

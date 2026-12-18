@@ -917,7 +917,7 @@
     <string name="hang_up">Desligar</string>
     <string name="ongoing_video_call">Videochamada a decorrer</string>
     <string name="incoming_call">Chamada recebida</string>
-    <string name="outgoing_call_duration_timestamp">Chamada enviada (%s) · %s</string>
+    <string name="outgoing_call_duration_timestamp">Chamada enviada (%1$s) · %2$s</string>
     <string name="missed_call_timestamp">Chamada perdida · %s</string>
     <string name="outgoing_call">Chamada enviada</string>
     <string name="video_call">Videochamada</string>
@@ -938,7 +938,7 @@
     <string name="help">Ajuda</string>
     <string name="reconnecting_video_call">Reconectando videochamada</string>
     <string name="disable_tor_to_make_call">Desative Tor para fazer chamadas</string>
-    <string name="incoming_call_duration_timestamp">Chamada recebida (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Chamada recebida (%1$s) · %2$s</string>
     <plurals name="n_missed_calls_from_x">
         <item quantity="one">%1$d chamada perdida de %2$s</item>
         <item quantity="many">%1$d de chamadas perdidas de %2$s</item>

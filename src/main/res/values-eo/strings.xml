@@ -935,8 +935,8 @@
     <string name="reconnecting_video_call">Rekonektado al videovoko</string>
     <string name="disable_tor_to_make_call">Malŝalti uzadon de Tor por fari vokojn</string>
     <string name="incoming_call">Alvenanta voko</string>
-    <string name="incoming_call_duration_timestamp">Alvenanta voko (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Elvenanta voko (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Alvenanta voko (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Elvenanta voko (%1$s) · %2$s</string>
     <string name="missed_call_timestamp">Preterpasita voko · %s</string>
     <string name="outgoing_call">Elvenanta voko</string>
     <string name="outgoing_call_timestamp">Elvenanta voko · %s</string>

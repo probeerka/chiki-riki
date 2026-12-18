@@ -788,7 +788,7 @@
     <string name="welcome_header">Придружи се на разговор</string>
     <string name="unable_to_set_channel_configuration">Није могуће сачувати подешавање канала</string>
     <string name="backup">Резервна копија</string>
-    <string name="outgoing_call_duration_timestamp">Одлазни позив (%s) · %s</string>
+    <string name="outgoing_call_duration_timestamp">Одлазни позив (%1$s) · %2$s</string>
     <string name="pref_delete_omemo_identities_summary">Поново генериши своје OMEMO кључеве. Сви твоји контакти ће морати поново да те овере. Употреби ово само у крајњем случају.</string>
     <string name="certificate_does_not_contain_jid">Сертификат не садржи XMPP адресу</string>
     <string name="qr_code_scanner_needs_access_to_camera">QR кôд читач захтева приступ камери</string>
@@ -826,7 +826,7 @@
     <string name="log_out">Одјави се</string>
     <string name="title_activity_share_with">Подели користећи…</string>
     <string name="sharing_application_not_grant_permission">Апликација за дељење није дозволила пермисију за приступ овој датотеци.</string>
-    <string name="incoming_call_duration_timestamp">Долазни позив (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Долазни позив (%1$s) · %2$s</string>
     <string name="send_encrypted_message">Пошаљи енкриптовану поруку</string>
     <string name="openkeychain_required_long"><![CDATA[%1$s користи <b>OpenKeychain</b> за шифровање и дешифровање порука и управљање твојим јавним кључевима.<br><br>Лиценциран је под GPLv3+ и доступан је на F-Droid и Google Play продавницама.<br><br><small>(После поново покрени %1$s.)</small>]]></string>
     <string name="pref_notification_grace_period_summary">Временски период током којег су обавештења утишана након примећене активности на једном од твојих других уређаја.</string>
