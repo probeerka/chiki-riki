@@ -269,7 +269,7 @@
     <string name="unblock_domain_text">مسدودکردن همهٔ مخاطبان از %s را بردارید؟</string>
     <string name="file_url">نشانی پرونده</string>
     <string name="could_not_destroy_channel">حذف کانال ممکن نبود</string>
-    <string name="incoming_call_duration_timestamp">تماس دریافتی (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">تماس دریافتی (%1$s) · %2$s</string>
     <string name="error_publish_avatar_no_server_support">سرور شما نمی‌تواند تصویر نمایه را منتشر کند</string>
     <string name="log_out">خروج از حساب کاربری</string>
     <string name="missed_call_timestamp">تماس ازدست‌رفته · %s</string>
@@ -336,7 +336,7 @@
     <string name="block_domain_text">همهٔ مخاطبان از %s را مسدود کنید؟</string>
     <string name="audio_video_disabled_tor">تماس‌ها هنگام به‌کارگیری Tor غیرفعال هستند</string>
     <string name="hide_offline">آفلاین‌ها را پنهان کن</string>
-    <string name="outgoing_call_duration_timestamp">تماس خروجی (%s) · %s</string>
+    <string name="outgoing_call_duration_timestamp">تماس خروجی (%1$s) · %2$s</string>
     <string name="pref_show_dynamic_tags_summary">نمایش برچسب‌های فقط-خواندنی زیر مخاطبان</string>
     <string name="error_publish_avatar_server_reject">سرور انتشار شما را نپذیرفت</string>
     <string name="quote">نقل‌قول</string>

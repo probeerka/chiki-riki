@@ -895,8 +895,8 @@
     <string name="rtp_state_content_add_video">Át szeretne váltani videóhívásra?</string>
     <string name="rtp_state_security_error">Ellenőrzési probléma</string>
     <string name="reconnecting_call">Újracsatlakozás a híváshoz</string>
-    <string name="incoming_call_duration_timestamp">Bejövő hívás (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Kimenő hívás (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Bejövő hívás (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Kimenő hívás (%1$s) · %2$s</string>
     <string name="missed_call_timestamp">Nem fogadott hívás · %s</string>
     <string name="switch_to_chat">Váltás a csevegésre</string>
     <string name="add_to_favorites">Kitűzés felülre</string>

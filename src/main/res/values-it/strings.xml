@@ -954,8 +954,8 @@
     <string name="pref_up_push_server_title">Server push</string>
     <string name="no_account_deactivated">Nessuno (disattivato)</string>
     <string name="decline">Rifiuta</string>
-    <string name="incoming_call_duration_timestamp">Chiamata in arrivo (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Chiamata in uscita (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Chiamata in arrivo (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Chiamata in uscita (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">Chiamata in uscita · %s</string>
     <string name="delete_from_server">Rimuovi profilo dal server</string>
     <string name="could_not_delete_account_from_server">Impossibile eliminare il profilo dal server</string>

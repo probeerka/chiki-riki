@@ -955,8 +955,8 @@
     <string name="unified_push_distributor">Distribuitor UnifiedPush</string>
     <string name="pref_up_push_account_summary">Contul prin care vor fi primite notificările push.</string>
     <string name="decline">Refuză</string>
-    <string name="incoming_call_duration_timestamp">Apel primit (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Apel efectuat (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Apel primit (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Apel efectuat (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">Apel efectuat · %s</string>
     <string name="could_not_delete_account_from_server">Nu s-a putut șterge contul de pe server</string>
     <string name="delete_from_server">Șterge contul de pe server</string>

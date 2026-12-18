@@ -962,8 +962,8 @@
     <string name="pref_up_push_server_title">Serwer push</string>
     <string name="no_account_deactivated">Brak (nieaktywne)</string>
     <string name="decline">Odrzuć</string>
-    <string name="incoming_call_duration_timestamp">Połączenie przychodzące (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Połączenie wychodzące (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Połączenie przychodzące (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Połączenie wychodzące (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">Połączenie wychodzące · %s</string>
     <string name="delete_from_server">Usuń konto z serwera</string>
     <string name="could_not_delete_account_from_server">Nie można usunąć konta z serwera</string>

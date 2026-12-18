@@ -918,8 +918,8 @@
     <string name="continue_btn">Tiếp tục</string>
     <string name="rtp_state_reconnecting">Đang kết nối lại</string>
     <string name="reconnecting_video_call">Đang kết nối lại cuộc gọi video</string>
-    <string name="incoming_call_duration_timestamp">Cuộc gọi đến (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Cuộc gọi đi (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Cuộc gọi đến (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Cuộc gọi đi (%1$s) · %2$s</string>
     <plurals name="n_missed_calls_from_x">
         <item quantity="other">%1$d đã bỏ lỡ cuộc gọi từ %2$s</item>
     </plurals>
