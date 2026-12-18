@@ -75,6 +75,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -122,6 +123,8 @@ public class NotificationService {
     private static final String INCOMING_CALLS_NOTIFICATION_CHANNEL_PREFIX =
             "incoming_calls_channel#";
     public static final String MESSAGES_NOTIFICATION_CHANNEL = "messages";
+    public static final String MESSAGES_VIBRATE_NOTIFICATION_CHANNEL = "messages_vibrate";
+    public static final String SILENT_MESSAGES_NOTIFICATION_CHANNEL = "silent_messages";
 
     NotificationService(final XmppConnectionService service) {
         this.mXmppConnectionService = service;
@@ -239,6 +242,10 @@ public class NotificationService {
         final var messagesChannel =
                 prepareMessagesChannel(mXmppConnectionService, MESSAGES_NOTIFICATION_CHANNEL);
         notificationManager.createNotificationChannel(messagesChannel);
+        final var messagesVibrateChannel =
+                prepareMessagesVibrateChannel(
+                        mXmppConnectionService, MESSAGES_VIBRATE_NOTIFICATION_CHANNEL);
+        notificationManager.createNotificationChannel(messagesVibrateChannel);
         final NotificationChannel silentMessagesChannel =
                 new NotificationChannel(
                         "silent_messages",
@@ -266,6 +273,26 @@ public class NotificationService {
                         .build());
         deliveryFailedChannel.setGroup("chats");
         notificationManager.createNotificationChannel(deliveryFailedChannel);
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.O)
+    private static NotificationChannel prepareMessagesVibrateChannel(
+            final Context context, final String id) {
+        final NotificationChannel channel =
+                new NotificationChannel(
+                        id,
+                        context.getString(R.string.messages_channel_name),
+                        NotificationManager.IMPORTANCE_HIGH);
+        channel.setSound(null, null);
+        channel.setShowBadge(true);
+        channel.setLightColor(LED_COLOR);
+        final int dat = 70;
+        final long[] pattern = {0, 3 * dat, dat, dat};
+        channel.setVibrationPattern(pattern);
+        channel.enableVibration(true);
+        channel.enableLights(true);
+        channel.setGroup("chats");
+        return channel;
     }
 
     @RequiresApi(api = Build.VERSION_CODES.R)
@@ -1187,11 +1214,29 @@ public class NotificationService {
         setNotificationColor(builder);
     }
 
+    private static String channelFor(final boolean notify, final Message latest) {
+        if (notify && latest != null && "vibrate".equals(latest.getNotifyMode())) {
+            return MESSAGES_VIBRATE_NOTIFICATION_CHANNEL;
+        }
+        return notify ? MESSAGES_NOTIFICATION_CHANNEL : SILENT_MESSAGES_NOTIFICATION_CHANNEL;
+    }
+
+    private static Message latestMessage(final List<Message> messages) {
+        return messages.isEmpty() ? null : Iterables.getLast(messages);
+    }
+
+    private Message latestMessage() {
+        return notifications.values().stream()
+                .flatMap(List::stream)
+                .max(Comparator.comparingLong(Message::getTimeSent))
+                .orElse(null);
+    }
+
     private Builder buildMultipleConversation(final boolean notify) {
         final Builder mBuilder =
                 new NotificationCompat.Builder(
-                        mXmppConnectionService,
-                        notify ? MESSAGES_NOTIFICATION_CHANNEL : "silent_messages");
+                        mXmppConnectionService, channelFor(notify, latestMessage()));
+        mBuilder.setOnlyAlertOnce(false);
         final NotificationCompat.InboxStyle style = new NotificationCompat.InboxStyle();
         style.setBigContentTitle(
                 mXmppConnectionService
@@ -1257,9 +1302,10 @@ public class NotificationService {
 
     private Builder buildSingleConversations(
             final ArrayList<Message> messages, final boolean notify) {
-        final var channel = notify ? MESSAGES_NOTIFICATION_CHANNEL : "silent_messages";
+        final String channel = channelFor(notify, latestMessage(messages));
         final Builder notificationBuilder =
                 new NotificationCompat.Builder(mXmppConnectionService, channel);
+        notificationBuilder.setOnlyAlertOnce(false);
         if (messages.isEmpty()) {
             return notificationBuilder;
         }

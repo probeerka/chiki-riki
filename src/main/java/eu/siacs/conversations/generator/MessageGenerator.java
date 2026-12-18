@@ -67,6 +67,9 @@ public class MessageGenerator extends AbstractGenerator {
         if (message.edited()) {
             packet.addExtension(new Replace(message.getMessageId()));
         }
+        if ("vibrate".equals(message.getNotifyMode())) {
+            packet.addChild("notify", "urn:custom:notify").setAttribute("mode", "vibrate");
+        }
         return packet;
     }
 

@@ -116,9 +116,9 @@ android {
         minSdk = 23
         versionCode = 42188
         versionName = '2.21.5'
-        applicationId = 'eu.siacs.conversations'
+        applicationId = 'eu.siacs.conversations.custom'
         resValue('string', 'applicationId', applicationId)
-        def appName = "Conversations"
+        def appName = "Conversations Mod"
         resValue('string', 'app_name', appName)
         buildConfigField('String', 'APP_NAME', "\"${appName}\"")
         buildConfigField('String', 'BUILD_BRANCH', "\"${buildBranch}\"")
@@ -127,11 +127,10 @@ android {
 
     splits {
         abi {
-            universalApk = true
-            enable = true
+            enable true
             reset()
-            //noinspection ChromeOsAbiSupport
-            include(abiCodes.keySet() as String[])
+            include("armeabi-v7a")
+            universalApk false
         }
     }
 

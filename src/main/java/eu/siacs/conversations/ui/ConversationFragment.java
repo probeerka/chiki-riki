@@ -1041,6 +1041,10 @@ public class ConversationFragment extends XmppFragment
     }
 
     private void sendMessage() {
+        sendMessage(conversation != null && conversation.isVibrateOnly() ? "vibrate" : "normal");
+    }
+
+    private void sendMessage(final String notifyMode) {
         if (mediaPreviewAdapter.hasAttachments()) {
             commitAttachments();
             return;
@@ -1069,6 +1073,7 @@ public class ConversationFragment extends XmppFragment
                 throw new IllegalStateException("Could not update message after edit");
             }
         }
+        message.setNotifyMode(notifyMode);
         if (conversation.getNextEncryption() == Message.ENCRYPTION_PGP) {
             sendPgpMessage(message);
         } else {
@@ -1421,6 +1426,56 @@ public class ConversationFragment extends XmppFragment
         });
 
         binding.textSendButton.setOnClickListener(this.mSendButtonListener);
+
+        binding.textSendButton.setOnLongClickListener(
+                v -> {
+                    final Editable text = binding.textInput.getText();
+                    if (text == null || text.toString().isEmpty()) {
+                        return false;
+                    }
+                    final PopupMenu popupMenu =
+                            new PopupMenu(requireContext(), binding.textSendButton);
+                    final boolean vibrateOnly =
+                            conversation != null && conversation.isVibrateOnly();
+                    final MenuItem sendVibrateItem;
+                    if (vibrateOnly) {
+                        sendVibrateItem = popupMenu.getMenu().add(R.string.send_with_sound);
+                    } else {
+                        sendVibrateItem = popupMenu.getMenu().add("Отправить только с вибро");
+                    }
+                    popupMenu.setOnMenuItemClickListener(
+                            item -> {
+                                if (item == sendVibrateItem) {
+                                    sendMessage(vibrateOnly ? "normal" : "vibrate");
+                                    return true;
+                                }
+                                return false;
+                            });
+                    popupMenu.show();
+                    return true;
+                });
+
+        binding.vibrateToggleButton.setOnClickListener(
+                v -> {
+                    final Conversation c = this.conversation;
+                    if (c == null) {
+                        return;
+                    }
+                    final boolean vibrateOnly = !c.isVibrateOnly();
+                    c.setVibrateOnly(vibrateOnly);
+                    final var service = getXmppConnectionService();
+                    if (service != null) {
+                        service.updateConversation(c);
+                    }
+                    updateVibrateToggleButton();
+                    Toast.makeText(
+                                    requireContext(),
+                                    vibrateOnly
+                                            ? R.string.vibrate_only_enabled
+                                            : R.string.vibrate_only_disabled,
+                                    Toast.LENGTH_SHORT)
+                            .show();
+                });
 
         binding.scrollToBottomButton.setOnClickListener(this.mScrollButtonListener);
         binding.messagesView.setOnScrollListener(mOnScrollListener);
@@ -3293,6 +3348,7 @@ public class ConversationFragment extends XmppFragment
                     binding.messagesView.post(this::fireReadEvent);
                 }
                 updateSendButton();
+                updateVibrateToggleButton();
                 updateAttachmentButton();
                 updateEditablity();
                 updateToolbar();
@@ -3425,6 +3481,14 @@ public class ConversationFragment extends XmppFragment
         this.binding.textSendButton.setIconTint(
                 ColorStateList.valueOf(
                         SendButtonTool.getSendButtonColor(this.binding.textSendButton, status)));
+    }
+
+    private void updateVibrateToggleButton() {
+        final Conversation c = this.conversation;
+        this.binding.vibrateToggleButton.setIconResource(
+                c != null && c.isVibrateOnly()
+                        ? R.drawable.ic_notifications_off_24dp
+                        : R.drawable.ic_notifications_24dp);
     }
 
     private void updateToolbar() {

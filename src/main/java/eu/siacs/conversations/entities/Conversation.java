@@ -782,6 +782,14 @@ public class Conversation extends AbstractEntity
         this.attributes.pinnedOnTop = value;
     }
 
+    public boolean isVibrateOnly() {
+        return this.attributes.vibrateOnly();
+    }
+
+    public void setVibrateOnly(final boolean value) {
+        this.attributes.vibrateOnly = value;
+    }
+
     public int getNextEncryption() {
         if (OmemoSetting.isAlways()) {
             return suitableForOmemoByDefault(this)
@@ -1143,6 +1151,9 @@ public class Conversation extends AbstractEntity
         @SerializedName("accept_non_anonymous")
         private Boolean acceptNonAnonymous;
 
+        @SerializedName("vibrate_only")
+        private Boolean vibrateOnly;
+
         public static Attributes parse(final String json) {
             if (Strings.isNullOrEmpty(json)) {
                 return new Attributes();
@@ -1157,6 +1168,10 @@ public class Conversation extends AbstractEntity
 
         public boolean acceptNonAnonymous() {
             return valueOrDefault(this.acceptNonAnonymous, false);
+        }
+
+        public boolean vibrateOnly() {
+            return valueOrDefault(this.vibrateOnly, false);
         }
 
         public boolean pinnedOnTop() {

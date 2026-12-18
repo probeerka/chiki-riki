@@ -1210,4 +1210,8 @@
     <string name="expanded">Expanded</string>
     <string name="could_not_process_oauth_redirect">Could not process OAuth redirect</string>
     <string name="could_not_redirect_to_identity_provider">Could not redirect to identity provider</string>
+    <string name="vibrate_only_mode">Vibrate only mode</string>
+    <string name="vibrate_only_enabled">Messages in this chat will be sent with vibrate only</string>
+    <string name="vibrate_only_disabled">Messages in this chat will be sent with sound</string>
+    <string name="send_with_sound">Send with sound</string>
 </resources>

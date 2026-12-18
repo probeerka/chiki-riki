@@ -529,6 +529,11 @@ public class MessageParser extends AbstractParser
                 }
             }
             message.markable = packet.hasExtension(Markable.class);
+            final Element notifyElement = packet.findChild("notify", "urn:custom:notify");
+            if (notifyElement != null
+                    && "vibrate".equals(notifyElement.getAttribute("mode"))) {
+                message.setNotifyMode("vibrate");
+            }
             if (conversationMultiMode) {
                 final var mucOptions =
                         getManager(MultiUserChatManager.class).getOrCreateState(conversation);
