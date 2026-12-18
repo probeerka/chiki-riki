@@ -37,6 +37,7 @@ import android.util.Log;
 import android.util.LruCache;
 import android.util.Pair;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.app.RemoteInput;
 import androidx.core.content.ContextCompat;
 import com.google.common.base.Objects;
@@ -73,6 +74,7 @@ import eu.siacs.conversations.entities.Message;
 import eu.siacs.conversations.entities.MucOptions;
 import eu.siacs.conversations.entities.PresenceTemplate;
 import eu.siacs.conversations.entities.Presences;
+import eu.siacs.conversations.entities.ScheduledMessage;
 import eu.siacs.conversations.generator.IqGenerator;
 import eu.siacs.conversations.generator.MessageGenerator;
 import eu.siacs.conversations.http.HttpConnectionManager;
@@ -87,6 +89,7 @@ import eu.siacs.conversations.ui.XmppActivity;
 import eu.siacs.conversations.ui.interfaces.OnAvatarPublication;
 import eu.siacs.conversations.ui.interfaces.OnMediaLoaded;
 import eu.siacs.conversations.ui.interfaces.OnSearchResultsAvailable;
+import eu.siacs.conversations.ui.interfaces.UiCallback;
 import eu.siacs.conversations.utils.AccountUtils;
 import eu.siacs.conversations.utils.Compatibility;
 import eu.siacs.conversations.utils.ConversationsFileObserver;
@@ -1767,6 +1770,229 @@ public class XmppConnectionService extends Service {
     public void resendMessage(final Message message, final boolean delay) {
         sendMessage(message, true, delay, false);
     }
+
+    // region scheduled messages (urn:custom:scheduled)
+
+    private static final String SCHEDULED_MESSAGE_PREFERENCES = "scheduled_messages";
+    private static final String SCHEDULED_PREVIEW_PREFIX = "preview_";
+
+    /**
+     * Hands a fully prepared message stanza over to the server (urn:custom:scheduled) which
+     * will deliver it at the given point in time. The stanza is built exactly like a regular
+     * outgoing message (including OMEMO encryption and the notify mode).
+     *
+     * <p>For OMEMO encrypted messages the plain text is stored locally (keyed by the message id)
+     * because the server is unable to produce a meaningful preview for them.
+     *
+     * @param deliverAtSeconds unix timestamp (in seconds) at which the server must deliver the
+     *     message
+     * @param callback receives the id the server assigned to the scheduled message
+     */
+    public void scheduleMessage(
+            final Message message,
+            final long deliverAtSeconds,
+            final UiCallback<String> callback) {
+        final Account account = message.getConversation().getAccount();
+        if (message.needsUploading()) {
+            // uploading first and scheduling afterwards is not supported (yet)
+            if (callback != null) {
+                callback.onError("unable to schedule message; file has not been uploaded yet");
+            }
+            return;
+        }
+        final im.conversations.android.xmpp.model.stanza.Message packet;
+        switch (message.getEncryption()) {
+            case Message.ENCRYPTION_NONE:
+                packet = mMessageGenerator.generateChat(message);
+                break;
+            case Message.ENCRYPTION_PGP:
+            case Message.ENCRYPTION_DECRYPTED:
+                packet = mMessageGenerator.generatePgpChat(message);
+                break;
+            case Message.ENCRYPTION_AXOLOTL:
+                message.setFingerprint(account.getAxolotlService().getOwnFingerprint());
+                final XmppAxolotlMessage axolotlMessage =
+                        account.getAxolotlService().encrypt(message);
+                if (axolotlMessage == null) {
+                    if (callback != null) {
+                        callback.onError("unable to encrypt message");
+                    }
+                    return;
+                }
+                packet = mMessageGenerator.generateAxolotlChat(message, axolotlMessage);
+                break;
+            default:
+                if (callback != null) {
+                    callback.onError("unsupported encryption");
+                }
+                return;
+        }
+        final String uuid = message.getUuid();
+        if (message.getEncryption() == Message.ENCRYPTION_AXOLOTL) {
+            // the server can not decrypt the message; remember the plain text locally so the
+            // scheduled message list can display what was written on this device
+            saveScheduledMessagePreview(account, uuid, message.getBody());
+        }
+        final Iq iq =
+                mIqGenerator.scheduleMessage(
+                        account.getJid().asBareJid(), deliverAtSeconds, packet);
+        Log.d(
+                Config.LOGTAG,
+                account.getJid().asBareJid()
+                        + ": scheduling message "
+                        + uuid
+                        + " for delivery at "
+                        + deliverAtSeconds);
+        sendIqPacket(
+                account,
+                iq,
+                response -> {
+                    if (response.getType() == Iq.Type.RESULT) {
+                        final String scheduledId = findScheduledId(response, uuid);
+                        if (!scheduledId.equals(uuid)) {
+                            // the server assigned its own id; move the locally stored preview
+                            // over so it can be found again when the list is fetched
+                            final String preview = getScheduledMessagePreview(account, uuid);
+                            if (preview != null) {
+                                saveScheduledMessagePreview(account, scheduledId, preview);
+                            }
+                            clearScheduledMessagePreview(account, uuid);
+                        }
+                        if (callback != null) {
+                            callback.onSuccess(scheduledId);
+                        }
+                    } else {
+                        clearScheduledMessagePreview(account, uuid);
+                        if (callback != null) {
+                            callback.onError(describeIqError(response));
+                        }
+                    }
+                });
+    }
+
+    /**
+     * Fetches the list of messages the server has scheduled for the account
+     * (urn:custom:scheduled).
+     *
+     * @param filterJid optional counterpart jid to filter the list on
+     * @param callback receives the list of scheduled messages
+     */
+    public void fetchScheduledMessages(
+            final Account account,
+            @Nullable final Jid filterJid,
+            final UiCallback<List<ScheduledMessage>> callback) {
+        sendIqPacket(
+                account,
+                mIqGenerator.queryScheduledMessages(account.getJid().asBareJid(), filterJid),
+                response -> {
+                    if (response.getType() != Iq.Type.RESULT) {
+                        if (callback != null) {
+                            callback.onError(describeIqError(response));
+                        }
+                        return;
+                    }
+                    final List<ScheduledMessage> scheduledMessages = new ArrayList<>();
+                    final Element query = response.findChild("query", Namespace.SCHEDULED);
+                    if (query != null) {
+                        for (final Element item : query.getChildren()) {
+                            if (!"item".equals(item.getName())) {
+                                continue;
+                            }
+                            final String id = item.getAttribute("id");
+                            final Jid to =
+                                    Jid.Invalid.getNullForInvalid(item.getAttributeAsJid("to"));
+                            if (id == null || to == null) {
+                                continue;
+                            }
+                            final long deliverAt = item.getLongAttribute("deliver_at");
+                            String preview = item.getAttribute("preview");
+                            if (ScheduledMessage.ENCRYPTED_PREVIEW.equals(preview)) {
+                                // the server was unable to decrypt the message; use the plain
+                                // text stored locally when the message was scheduled here
+                                final String localPreview = getScheduledMessagePreview(account, id);
+                                if (localPreview != null) {
+                                    preview = localPreview;
+                                }
+                            }
+                            scheduledMessages.add(new ScheduledMessage(id, to, deliverAt, preview));
+                        }
+                    }
+                    if (callback != null) {
+                        callback.onSuccess(scheduledMessages);
+                    }
+                });
+    }
+
+    /**
+     * Cancels a previously scheduled message on the server (urn:custom:scheduled).
+     *
+     * @param messageId the id of the scheduled message as reported by the server
+     */
+    public void cancelScheduledMessage(
+            final Account account, final String messageId, final UiCallback<Void> callback) {
+        sendIqPacket(
+                account,
+                mIqGenerator.cancelScheduledMessage(
+                        account.getJid().asBareJid(), messageId),
+                response -> {
+                    if (response.getType() == Iq.Type.RESULT) {
+                        clearScheduledMessagePreview(account, messageId);
+                        if (callback != null) {
+                            callback.onSuccess(null);
+                        }
+                    } else if (callback != null) {
+                        callback.onError(describeIqError(response));
+                    }
+                });
+    }
+
+    private static String findScheduledId(final Iq response, final String fallback) {
+        for (final Element child : response.getChildren()) {
+            final String id = child.getAttribute("id");
+            if (id != null && Namespace.SCHEDULED.equals(child.getNamespace())) {
+                return id;
+            }
+        }
+        return fallback;
+    }
+
+    private static String describeIqError(final Iq response) {
+        final String condition = response.getErrorCondition();
+        if (Strings.isNullOrEmpty(condition)) {
+            return response.getType() == Iq.Type.TIMEOUT ? "timeout" : "request failed";
+        }
+        return condition;
+    }
+
+    private SharedPreferences getScheduledMessagePreferences() {
+        return getSharedPreferences(SCHEDULED_MESSAGE_PREFERENCES, MODE_PRIVATE);
+    }
+
+    private static String scheduledPreviewKey(final Account account, final String messageId) {
+        return SCHEDULED_PREVIEW_PREFIX + account.getJid().asBareJid() + ":" + messageId;
+    }
+
+    private void saveScheduledMessagePreview(
+            final Account account, final String messageId, final String preview) {
+        getScheduledMessagePreferences()
+                .edit()
+                .putString(scheduledPreviewKey(account, messageId), preview)
+                .apply();
+    }
+
+    private String getScheduledMessagePreview(final Account account, final String messageId) {
+        return getScheduledMessagePreferences()
+                .getString(scheduledPreviewKey(account, messageId), null);
+    }
+
+    private void clearScheduledMessagePreview(final Account account, final String messageId) {
+        getScheduledMessagePreferences()
+                .edit()
+                .remove(scheduledPreviewKey(account, messageId))
+                .apply();
+    }
+
+    // endregion
 
     public void markReadUpToStanzaId(final Conversation conversation, final String stanzaId) {
         final Message message = conversation.findMessageWithServerMsgId(stanzaId);

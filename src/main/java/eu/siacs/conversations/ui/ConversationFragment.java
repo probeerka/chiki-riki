@@ -125,6 +125,7 @@ import eu.siacs.conversations.ui.util.MenuDoubleTabUtil;
 import eu.siacs.conversations.ui.util.MucDetailsContextMenuHelper;
 import eu.siacs.conversations.ui.util.PendingItem;
 import eu.siacs.conversations.ui.util.PresenceSelector;
+import eu.siacs.conversations.ui.util.ScheduledMessagesHelper;
 import eu.siacs.conversations.ui.util.ScrollState;
 import eu.siacs.conversations.ui.util.SendButtonAction;
 import eu.siacs.conversations.ui.util.SendButtonTool;
@@ -741,6 +742,10 @@ public class ConversationFragment extends XmppFragment
                         return true;
                     } else if (itemId == R.id.action_search) {
                         startSearch();
+                        return true;
+                    } else if (itemId == R.id.action_scheduled_messages) {
+                        ScheduledMessagesHelper.showScheduledListDialog(
+                                requireActivity(), getXmppConnectionService(), conversation);
                         return true;
                     } else if (itemId == R.id.action_archive) {
                         requireXmppActivity()
@@ -1443,10 +1448,20 @@ public class ConversationFragment extends XmppFragment
                     } else {
                         sendVibrateItem = popupMenu.getMenu().add("Отправить только с вибро");
                     }
+                    final MenuItem scheduleItem =
+                            popupMenu.getMenu().add(R.string.schedule_send);
                     popupMenu.setOnMenuItemClickListener(
                             item -> {
                                 if (item == sendVibrateItem) {
                                     sendMessage(vibrateOnly ? "normal" : "vibrate");
+                                    return true;
+                                } else if (item == scheduleItem) {
+                                    ScheduledMessagesHelper.showSchedulePicker(
+                                            requireActivity(),
+                                            getXmppConnectionService(),
+                                            conversation,
+                                            text.toString(),
+                                            this::messageSent);
                                     return true;
                                 }
                                 return false;
