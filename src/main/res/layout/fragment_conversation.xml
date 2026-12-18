@@ -83,7 +83,7 @@
                     android:layout_height="wrap_content"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"
-                    android:layout_toStartOf="@+id/textSendButton"
+                    android:layout_toStartOf="@+id/vibrateToggleButton"
                     android:background="@drawable/background_message_bubble"
                     android:backgroundTint="?colorTertiaryContainer"
                     android:orientation="vertical"
@@ -157,6 +157,20 @@
 
 
                 </RelativeLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/vibrateToggleButton"
+                    style="?attr/materialIconButtonFilledTonalStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="8dp"
+                    android:layout_toStartOf="@+id/textSendButton"
+                    android:backgroundTint="?colorSurfaceContainerHigh"
+                    android:contentDescription="@string/vibrate_only_mode"
+                    app:icon="@drawable/ic_notifications_24dp"
+                    app:iconSize="24dp"
+                    app:iconTint="?colorOnSurfaceVariant" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/textSendButton"

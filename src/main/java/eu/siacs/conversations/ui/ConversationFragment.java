@@ -1041,7 +1041,7 @@ public class ConversationFragment extends XmppFragment
     }
 
     private void sendMessage() {
-        sendMessage("normal");
+        sendMessage(conversation != null && conversation.isVibrateOnly() ? "vibrate" : "normal");
     }
 
     private void sendMessage(final String notifyMode) {
@@ -1435,18 +1435,46 @@ public class ConversationFragment extends XmppFragment
                     }
                     final PopupMenu popupMenu =
                             new PopupMenu(requireContext(), binding.textSendButton);
-                    final MenuItem sendVibrateItem =
-                            popupMenu.getMenu().add("Отправить только с вибро");
+                    final boolean vibrateOnly =
+                            conversation != null && conversation.isVibrateOnly();
+                    final MenuItem sendVibrateItem;
+                    if (vibrateOnly) {
+                        sendVibrateItem = popupMenu.getMenu().add(R.string.send_with_sound);
+                    } else {
+                        sendVibrateItem = popupMenu.getMenu().add("Отправить только с вибро");
+                    }
                     popupMenu.setOnMenuItemClickListener(
                             item -> {
                                 if (item == sendVibrateItem) {
-                                    sendMessage("vibrate");
+                                    sendMessage(vibrateOnly ? "normal" : "vibrate");
                                     return true;
                                 }
                                 return false;
                             });
                     popupMenu.show();
                     return true;
+                });
+
+        binding.vibrateToggleButton.setOnClickListener(
+                v -> {
+                    final Conversation c = this.conversation;
+                    if (c == null) {
+                        return;
+                    }
+                    final boolean vibrateOnly = !c.isVibrateOnly();
+                    c.setVibrateOnly(vibrateOnly);
+                    final var service = getXmppConnectionService();
+                    if (service != null) {
+                        service.updateConversation(c);
+                    }
+                    updateVibrateToggleButton();
+                    Toast.makeText(
+                                    requireContext(),
+                                    vibrateOnly
+                                            ? R.string.vibrate_only_enabled
+                                            : R.string.vibrate_only_disabled,
+                                    Toast.LENGTH_SHORT)
+                            .show();
                 });
 
         binding.scrollToBottomButton.setOnClickListener(this.mScrollButtonListener);
@@ -3320,6 +3348,7 @@ public class ConversationFragment extends XmppFragment
                     binding.messagesView.post(this::fireReadEvent);
                 }
                 updateSendButton();
+                updateVibrateToggleButton();
                 updateAttachmentButton();
                 updateEditablity();
                 updateToolbar();
@@ -3452,6 +3481,14 @@ public class ConversationFragment extends XmppFragment
         this.binding.textSendButton.setIconTint(
                 ColorStateList.valueOf(
                         SendButtonTool.getSendButtonColor(this.binding.textSendButton, status)));
+    }
+
+    private void updateVibrateToggleButton() {
+        final Conversation c = this.conversation;
+        this.binding.vibrateToggleButton.setIconResource(
+                c != null && c.isVibrateOnly()
+                        ? R.drawable.ic_notifications_off_24dp
+                        : R.drawable.ic_notifications_24dp);
     }
 
     private void updateToolbar() {
