@@ -30,6 +30,10 @@ spotless {
 
 def abiCodes = ['armeabi-v7a': 1, 'x86': 2, 'x86_64': 3, 'arm64-v8a': 4]
 
+// Short branch name (feature/ stripped) and CI build number; used in APK file names and on the About screen
+def buildBranch = (System.getenv('GITHUB_REF_NAME') ?: 'local').replaceFirst('^feature/', '').replaceAll('[^A-Za-z0-9._-]', '-')
+def buildNumber = System.getenv('GITHUB_RUN_NUMBER') ?: '0'
+
 configurations.named('implementation') {
     exclude group: 'org.jetbrains', module: 'annotations'
 }
@@ -117,6 +121,8 @@ android {
         def appName = "Conversations"
         resValue('string', 'app_name', appName)
         buildConfigField('String', 'APP_NAME', "\"${appName}\"")
+        buildConfigField('String', 'BUILD_BRANCH', "\"${buildBranch}\"")
+        buildConfigField('String', 'BUILD_NUMBER', "\"${buildNumber}\"")
     }
 
     splits {
@@ -255,7 +261,7 @@ androidComponents {
 
             def qualifier = abi ?: 'universal'
             output.outputFileName.set(variant.applicationId.map { appId ->
-                "${appId}-${versionName}-${qualifier}.apk".toString()
+                "${appId}-${versionName}-${buildBranch}-${buildNumber}-${qualifier}.apk".toString()
             })
         }
     }
