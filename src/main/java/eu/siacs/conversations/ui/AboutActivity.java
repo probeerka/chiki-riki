@@ -7,6 +7,7 @@ import android.text.SpannableString;
 import android.text.method.LinkMovementMethod;
 import androidx.databinding.DataBindingUtil;
 import de.gultsch.common.Linkify;
+import eu.siacs.conversations.BuildConfig;
 import eu.siacs.conversations.R;
 import eu.siacs.conversations.databinding.ActivityAboutBinding;
 import eu.siacs.conversations.ui.text.FixedURLSpan;
@@ -19,7 +20,17 @@ public class AboutActivity extends ActionBarActivity {
 
         final ActivityAboutBinding binding =
                 DataBindingUtil.setContentView(this, R.layout.activity_about);
-        final var text = new SpannableString(getString(R.string.pref_about_message));
+        final var buildInfo =
+                BuildConfig.APP_NAME
+                        + " "
+                        + BuildConfig.VERSION_NAME
+                        + " ["
+                        + BuildConfig.BUILD_BRANCH
+                        + "#"
+                        + BuildConfig.BUILD_NUMBER
+                        + "]";
+        final var text =
+                new SpannableString(buildInfo + "\n\n" + getString(R.string.pref_about_message));
         Linkify.addLinks(text);
         FixedURLSpan.fix(text);
         binding.about.setText(text);
