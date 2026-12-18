@@ -921,7 +921,7 @@
     <string name="hide_notification">Melding verbergen</string>
     <string name="ongoing_video_call">Lopend videogesprek</string>
     <string name="reconnecting_call">Oproep opnieuw verbinden</string>
-    <string name="incoming_call_duration_timestamp">Inkomende oproep (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Inkomende oproep (%1$s) · %2$s</string>
     <string name="outgoing_call">Uitgaande oproep</string>
     <string name="outgoing_call_timestamp">Uitgaande oproep · %s</string>
     <string name="backup">Back-up</string>
@@ -934,7 +934,7 @@
     <string name="rtp_state_contact_offline">Persoon is niet beschikbaar</string>
     <string name="rtp_state_connectivity_lost_error">Verbinding verbroken</string>
     <string name="rtp_state_retracted">Ingetrokken oproep</string>
-    <string name="outgoing_call_duration_timestamp">Uitgaande oproep (%s) · %s</string>
+    <string name="outgoing_call_duration_timestamp">Uitgaande oproep (%1$s) · %2$s</string>
     <string name="missed_call_timestamp">Gemiste oproep · %s</string>
     <string name="missed_call">Gemiste oproep</string>
     <string name="audio_call">Audiogesprek</string>

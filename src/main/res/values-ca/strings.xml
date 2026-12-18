@@ -978,8 +978,8 @@
     <string name="rtp_state_security_error">Problema de verificació</string>
     <string name="reconnecting_call">Es recupera la trucada</string>
     <string name="reconnecting_video_call">Es torna a connectar la trucada de vídeo</string>
-    <string name="incoming_call_duration_timestamp">Trucada entrant (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Trucada sortint (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Trucada entrant (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Trucada sortint (%1$s) · %2$s</string>
     <string name="missed_call_timestamp">Trucada perduda · %s</string>
     <string name="outgoing_call_timestamp">Trucada sortint · %s</string>
     <plurals name="n_missed_calls_from_x">

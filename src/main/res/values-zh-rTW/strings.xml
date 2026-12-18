@@ -919,8 +919,8 @@
     <string name="pref_up_push_account_summary">接收推送訊息的帳戶。</string>
     <string name="decline">拒絕</string>
     <string name="hide_inactive_devices">隱藏非作用中裝置</string>
-    <string name="outgoing_call_duration_timestamp">撥出電話 (%s) · %s</string>
-    <string name="incoming_call_duration_timestamp">撥入電話 (%s) · %s</string>
+    <string name="outgoing_call_duration_timestamp">撥出電話 (%1$s) · %2$s</string>
+    <string name="incoming_call_duration_timestamp">撥入電話 (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">撥出電話 · %s</string>
     <string name="request_presence_updates">請先要求您的聯絡人進行線上狀態更新。
 \n

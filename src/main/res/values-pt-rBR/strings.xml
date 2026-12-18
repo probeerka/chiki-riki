@@ -1021,8 +1021,8 @@
     <string name="pref_dynamic_colors">Cores dinâmicas</string>
     <string name="pref_dynamic_colors_summary">Cores do sistema (Material You)</string>
     <string name="outdated_backup_file_format">Você está tentando importar um backup com um formato desatualizado</string>
-    <string name="incoming_call_duration_timestamp">Chamada recebida (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Chamada realizada (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Chamada recebida (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Chamada realizada (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">Chamada enviada · %s</string>
     <string name="pref_up_push_account_title">Conta XMPP</string>
     <string name="pref_up_push_account_summary">A conta pela qual mensagens push serão recebidas.</string>

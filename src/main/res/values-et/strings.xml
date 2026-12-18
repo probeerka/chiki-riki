@@ -950,7 +950,7 @@
     <string name="missed_calls_channel_name">Vastamata kõned</string>
     <string name="silent_messages_channel_name">Vaiksed sõnumid</string>
     <string name="incoming_call">Saabuv kõne</string>
-    <string name="incoming_call_duration_timestamp">Saabuv kõne (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Saabuv kõne (%1$s) · %2$s</string>
     <string name="unable_to_parse_invite">Kutse töötlemine ei õnnestunud</string>
     <string name="plain_text_document">Vormindamata tekst</string>
     <string name="account_registrations_are_not_supported">Kasutajakontode registreerimine pole toetatud</string>
@@ -985,7 +985,7 @@
     <string name="pref_more_notification_settings_summary">Tähtsus, helid, värinaalarm</string>
     <string name="video_compression_channel_name">Video pakkimine ja tihendamine</string>
     <string name="view_media">Näita meediat</string>
-    <string name="outgoing_call_duration_timestamp">Väljuv kõne (%s) · %s</string>
+    <string name="outgoing_call_duration_timestamp">Väljuv kõne (%1$s) · %2$s</string>
     <string name="outgoing_call">Väljuv kõne</string>
     <string name="outgoing_call_timestamp">Väljuv kõne · %s</string>
     <string name="missed_call_timestamp">Vastamata kõne · %s</string>

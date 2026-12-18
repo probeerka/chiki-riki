@@ -950,8 +950,8 @@
     <string name="pref_up_push_account_summary">La cuenta a través de la cual se recibirán los mensajes push.</string>
     <string name="pref_up_push_server_title">Servidor push</string>
     <string name="no_account_deactivated">Ninguno (desactivado)</string>
-    <string name="incoming_call_duration_timestamp">Llamada entrante (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Llamada saliente (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Llamada entrante (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Llamada saliente (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">Llamadas salientes · %s</string>
     <string name="decline">Rechazar</string>
     <string name="delete_from_server">Eliminar la cuenta del servidor</string>

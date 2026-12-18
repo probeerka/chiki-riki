@@ -929,8 +929,8 @@
     <string name="reconnecting_video_call">ກຳລັງເຊື່ອມຕໍ່ວິດີໂອຄໍຄືນໃໝ່</string>
     <string name="disable_tor_to_make_call">ປິດໃຊ້ງານ Tor ເພື່ອໂທ</string>
     <string name="incoming_call">ສາຍຮຽກເຂົ້າ</string>
-    <string name="incoming_call_duration_timestamp">ສາຍຮຽກເຂົ້າ (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">ສາຍໂທອອກ (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">ສາຍຮຽກເຂົ້າ (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">ສາຍໂທອອກ (%1$s) · %2$s</string>
     <string name="missed_call_timestamp">ບໍ່ໄດ້ຮັບສາຍ · %s</string>
     <string name="outgoing_call">ສາຍໂທອອກ</string>
     <string name="outgoing_call_timestamp">ສາຍໂທອອກ · %s</string>

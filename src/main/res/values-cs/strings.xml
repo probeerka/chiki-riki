@@ -927,7 +927,7 @@
     <string name="conference_technical_problems">Tento skupinový chat jste opustili z technických důvodů</string>
     <string name="reconnecting_call">Znovu spojuji hovor</string>
     <string name="blindly_trusted_omemo_keys">Slepě důvěřované klíče OMEMO, které mohou být někdo jiný nebo někým zasaženy.</string>
-    <string name="incoming_call_duration_timestamp">Příchozí hovor ·(%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Příchozí hovor ·(%1$s) · %2$s</string>
     <string name="certificate_chain_is_not_trusted">Nedůvěryhodný řetězec certifikátů</string>
     <string name="not_fetching_history_retention_period">Zprávy se nenačítají kvůli v aplikaci nastavené době uchování.</string>
     <string name="vector_graphic">Vektorová ilustrace</string>
@@ -948,7 +948,7 @@
     <string name="action_unfix_from_location">Uvolnit polohu</string>
     <string name="jabber_network">jabber.network</string>
     <string name="reconnecting_video_call">Znovu spojuji videohovor</string>
-    <string name="outgoing_call_duration_timestamp">Odchozí hovor · (%s) · %s</string>
+    <string name="outgoing_call_duration_timestamp">Odchozí hovor · (%1$s) · %2$s</string>
     <string name="plain_text_document">Dokument prostého textu</string>
     <string name="account_registrations_are_not_supported">Registrace účtů nejsou podporovány</string>
     <string name="no_xmpp_adddress_found">Nebyla nalezena žádná XMPP adresa</string>

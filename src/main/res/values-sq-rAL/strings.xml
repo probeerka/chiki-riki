@@ -956,8 +956,8 @@
     <string name="blindly_trusted_omemo_keys">Kyçe OMEMO të besuar verbërisht, që do të thotë mund të jetë dikush tjetër, ose dikush ka arritur të përgjojë.</string>
     <string name="no_market_app_installed">S’ka aplikacion tregu të instaluar.</string>
     <string name="outdated_backup_file_format">Po rrekeni të importoni një format të vjetruar kartelash kopjeruajtje</string>
-    <string name="incoming_call_duration_timestamp">Thirrje ardhëse (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Thirrje për (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Thirrje ardhëse (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Thirrje për (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">Thirrje për · %s</string>
     <string name="decline">Hidhe poshtë</string>
     <string name="delete_from_server">Hiqe llogarinë nga shërbyesi</string>

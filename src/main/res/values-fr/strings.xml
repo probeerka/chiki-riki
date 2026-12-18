@@ -927,7 +927,7 @@
 \nVotre liste de contacts ne quitte jamais votre appareil !</string>
     <string name="multimedia_file">ficher multimédia</string>
     <string name="search_group_chats">Rechercher des groupes</string>
-    <string name="outgoing_call_duration_timestamp">Appel sortant (%s) · %s</string>
+    <string name="outgoing_call_duration_timestamp">Appel sortant (%1$s) · %2$s</string>
     <string name="data_saver_enabled_explained">Votre système d\'exploitation empêche %1$s d\'accéder à internet lorsqu\'il est en arrière-plan. Pour être notifié de nouveaux messages, vous devez permettre à %1$s d\'accéder à internet lorsque l\'économiseur de données est activé. \n%1$s s\'efforcera toujours d\'économiser des données lorsque cela est possible.</string>
     <string name="verifying_omemo_keys_trusted_source_account">Vous êtes sur le point de vérifier les clés OMEMO de votre propre compte. Cette opération n\'est garantie que si vous avez suivi ce lien à partir d\'une source fiable où vous seul pouvez avoir publié ce lien.</string>
     <string name="missed_calls_channel_name">Appels manqués</string>
@@ -946,7 +946,7 @@
     <string name="pref_autojoin">Synchroniser les favoris</string>
     <string name="pref_autojoin_summary">Activer \"Rejoindre automatiquement\" en entrant ou sortant d\'un groupe et réagir aux modifications apportées par d\'autres clients.</string>
     <string name="vector_graphic">graphique vectoriel</string>
-    <string name="incoming_call_duration_timestamp">Appel entrant (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Appel entrant (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">Appel sortant · %s</string>
     <plurals name="n_missed_calls_from_x">
         <item quantity="one">%1$d appel manqué de %2$s</item>

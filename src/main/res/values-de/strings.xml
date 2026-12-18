@@ -938,8 +938,8 @@
     <string name="unified_push_distributor">UnifiedPush Verteiler</string>
     <string name="pref_up_push_account_summary">Das Konto, über das Push-Nachrichten empfangen werden sollen.</string>
     <string name="decline">Ablehnen</string>
-    <string name="incoming_call_duration_timestamp">Eingehender Anruf (%s) · %s</string>
-    <string name="outgoing_call_duration_timestamp">Ausgehender Anruf (%s) · %s</string>
+    <string name="incoming_call_duration_timestamp">Eingehender Anruf (%1$s) · %2$s</string>
+    <string name="outgoing_call_duration_timestamp">Ausgehender Anruf (%1$s) · %2$s</string>
     <string name="outgoing_call_timestamp">Ausgehender Anruf · %s</string>
     <string name="delete_from_server">Konto vom Server löschen</string>
     <string name="could_not_delete_account_from_server">Konto konnte nicht vom Server gelöscht werden</string>
