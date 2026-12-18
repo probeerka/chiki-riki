@@ -185,7 +185,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class ConversationFragment extends XmppFragment
         implements EditMessage.KeyboardListener,
                 MessageAdapter.OnContactPictureLongClicked,
-                MessageAdapter.OnContactPictureClicked {
+                MessageAdapter.OnContactPictureClicked,
+                MessageAdapter.OnQuoteListener {
 
     public static final List<AttachmentChoice> ATTACHMENT_CHOICES =
             Arrays.asList(
@@ -1499,6 +1500,7 @@ public class ConversationFragment extends XmppFragment
         messageListAdapter = new MessageAdapter((XmppActivity) getActivity(), this.messageList);
         messageListAdapter.setOnContactPictureClicked(this);
         messageListAdapter.setOnContactPictureLongClicked(this);
+        messageListAdapter.setOnQuoteListener(this);
         binding.messagesView.setAdapter(messageListAdapter);
 
         registerForContextMenu(binding.messagesView);
@@ -1542,6 +1544,7 @@ public class ConversationFragment extends XmppFragment
         getParentFragmentManager().removeOnBackStackChangedListener(backStackListener);
         messageListAdapter.setOnContactPictureClicked(null);
         messageListAdapter.setOnContactPictureLongClicked(null);
+        messageListAdapter.setOnQuoteListener(null);
     }
 
     private void quoteText(String text) {
@@ -1560,6 +1563,11 @@ public class ConversationFragment extends XmppFragment
 
     private void quoteMessage(Message message) {
         quoteText(MessageUtils.prepareQuote(message));
+    }
+
+    @Override
+    public void onQuote(String text) {
+        quoteText(text);
     }
 
     @Override
