@@ -1278,4 +1278,8 @@
     <string name="choose_future_time">Выберите время в будущем</string>
     <string name="message_scheduled_for">Сообщение запланировано на %1$s</string>
     <string name="sending_cancelled">Отправка отменена</string>
+    <string name="vibrate_only_mode">Режим «только с вибро»</string>
+    <string name="vibrate_only_enabled">Сообщения в этом чате будут отправляться только с вибро</string>
+    <string name="vibrate_only_disabled">Сообщения в этом чате будут отправляться со звуком</string>
+    <string name="send_with_sound">Отправить со звуком</string>
 </resources>

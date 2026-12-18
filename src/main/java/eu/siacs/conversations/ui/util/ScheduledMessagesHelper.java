@@ -119,6 +119,9 @@ public final class ScheduledMessagesHelper {
             final Runnable onSuccess) {
         final Message message = new Message(conversation, body, conversation.getNextEncryption());
         Message.configurePrivateMessage(message);
+        if (conversation.isVibrateOnly()) {
+            message.setNotifyMode("vibrate");
+        }
         service.scheduleMessage(
                 message,
                 deliverAt / 1000,

@@ -1216,4 +1216,8 @@
     <string name="choose_future_time">Choose a time in the future</string>
     <string name="message_scheduled_for">Message scheduled for %1$s</string>
     <string name="sending_cancelled">Sending cancelled</string>
+    <string name="vibrate_only_mode">Vibrate only mode</string>
+    <string name="vibrate_only_enabled">Messages in this chat will be sent with vibrate only</string>
+    <string name="vibrate_only_disabled">Messages in this chat will be sent with sound</string>
+    <string name="send_with_sound">Send with sound</string>
 </resources>
