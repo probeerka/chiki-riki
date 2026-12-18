@@ -1210,4 +1210,10 @@
     <string name="expanded">Expanded</string>
     <string name="could_not_process_oauth_redirect">Could not process OAuth redirect</string>
     <string name="could_not_redirect_to_identity_provider">Could not redirect to identity provider</string>
+    <string name="schedule_send">Schedule sending</string>
+    <string name="scheduled_messages">Scheduled messages</string>
+    <string name="no_scheduled_messages">No scheduled messages</string>
+    <string name="choose_future_time">Choose a time in the future</string>
+    <string name="message_scheduled_for">Message scheduled for %1$s</string>
+    <string name="sending_cancelled">Sending cancelled</string>
 </resources>

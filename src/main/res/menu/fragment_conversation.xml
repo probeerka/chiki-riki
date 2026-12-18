@@ -55,6 +55,12 @@
         android:title="@string/search_messages"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_scheduled_messages"
+        android:icon="@drawable/ic_schedule_24dp"
+        android:orderInCategory="49"
+        android:title="@string/scheduled_messages"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_clear_history"
         android:orderInCategory="50"
         android:title="@string/action_clear_history"
