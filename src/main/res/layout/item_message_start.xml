@@ -105,6 +105,18 @@
                         android:gravity="center_vertical"
                         android:src="@drawable/ic_done_24dp"
                         app:tint="?colorOnTertiaryContainer" />
+
+                    <ImageView
+                        android:id="@+id/selection_indicator"
+                        android:layout_width="16sp"
+                        android:layout_height="16sp"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginStart="4sp"
+                        android:gravity="center_vertical"
+                        android:src="@drawable/ic_done_24dp"
+                        android:visibility="gone"
+                        app:tint="?colorPrimary"
+                        tools:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

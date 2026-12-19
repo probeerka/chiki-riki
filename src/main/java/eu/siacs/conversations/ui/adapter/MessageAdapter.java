@@ -23,9 +23,11 @@ import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.util.DisplayMetrics;
 import android.view.ActionMode;
+import android.view.GestureDetector;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -106,8 +108,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -120,6 +124,7 @@ public class MessageAdapter extends ArrayAdapter<Message> {
 
     private static final long HIGHLIGHT_DURATION_MS = 1000;
     private static final int HIGHLIGHT_ALPHA = 0x40;
+    private static final int SELECTION_ALPHA = 0x80;
     private static final int END = 0;
     private static final int START = 1;
     private static final int STATUS = 2;
@@ -135,6 +140,10 @@ public class MessageAdapter extends ArrayAdapter<Message> {
     private OnReplyClicked mOnReplyClickedListener;
     private View.OnTouchListener replySwipeCallback = null;
     private String highlightedUuid = null;
+    private final Set<String> selectedMessageUuids = new HashSet<>();
+    private OnSelectionChanged onSelectionChanged = null;
+    private final GestureDetector doubleTapDetector;
+    private View doubleTapView = null;
     private final Handler highlightHandler = new Handler(Looper.getMainLooper());
     private final Runnable clearHighlightRunnable =
             () -> {
@@ -155,6 +164,23 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         metrics = getContext().getResources().getDisplayMetrics();
         updatePreferences();
         this.mForceNames = forceNames;
+        this.doubleTapDetector =
+                new GestureDetector(
+                        activity,
+                        new GestureDetector.SimpleOnGestureListener() {
+                            @Override
+                            public boolean onDoubleTap(final MotionEvent event) {
+                                // double tap opens the context menu (long press starts
+                                // the selection mode); only in screens that support
+                                // selection and while nothing is selected
+                                if (onSelectionChanged != null
+                                        && selectedMessageUuids.isEmpty()
+                                        && doubleTapView != null) {
+                                    doubleTapView.showContextMenu();
+                                }
+                                return true;
+                            }
+                        });
     }
 
     public MessageAdapter(final XmppActivity activity, final List<Message> messages) {
@@ -218,6 +244,54 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         notifyDataSetChanged();
         this.highlightHandler.removeCallbacks(clearHighlightRunnable);
         this.highlightHandler.postDelayed(clearHighlightRunnable, HIGHLIGHT_DURATION_MS);
+    }
+
+    public void setOnSelectionChanged(final OnSelectionChanged listener) {
+        this.onSelectionChanged = listener;
+    }
+
+    public boolean isInSelectionMode() {
+        return !selectedMessageUuids.isEmpty();
+    }
+
+    public Set<String> getSelectedMessageUuids() {
+        return new HashSet<>(selectedMessageUuids);
+    }
+
+    public void startSelection(final Message message) {
+        if (message.getUuid() == null || !selectedMessageUuids.isEmpty()) {
+            return;
+        }
+        selectedMessageUuids.add(message.getUuid());
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void toggleSelection(final Message message) {
+        final String uuid = message.getUuid();
+        if (uuid == null) {
+            return;
+        }
+        if (!selectedMessageUuids.remove(uuid)) {
+            selectedMessageUuids.add(uuid);
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void clearSelection() {
+        if (selectedMessageUuids.isEmpty()) {
+            return;
+        }
+        selectedMessageUuids.clear();
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    private void notifySelectionChanged() {
+        if (this.onSelectionChanged != null) {
+            this.onSelectionChanged.onSelectionChanged();
+        }
     }
 
     @Override
@@ -769,10 +843,24 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         return Strings.nullToEmpty(body);
     }
 
-    private void applyHighlight(final BubbleMessageItemViewHolder viewHolder, final Message message) {
-        final boolean highlight =
+    private void applyItemDecorations(
+            final BubbleMessageItemViewHolder viewHolder, final Message message) {
+        final boolean selected = selectedMessageUuids.contains(message.getUuid());
+        final boolean highlighted =
                 highlightedUuid != null && highlightedUuid.equals(message.getUuid());
-        if (highlight) {
+        if (selected) {
+            final var container =
+                    MaterialColors.getColor(
+                            viewHolder.root(),
+                            com.google.android.material.R.attr.colorPrimaryContainer);
+            viewHolder.root()
+                    .setBackgroundColor(
+                            Color.argb(
+                                    SELECTION_ALPHA,
+                                    Color.red(container),
+                                    Color.green(container),
+                                    Color.blue(container)));
+        } else if (highlighted) {
             final var accent =
                     MaterialColors.getColor(
                             viewHolder.root(), androidx.appcompat.R.attr.colorPrimary);
@@ -784,9 +872,20 @@ public class MessageAdapter extends ArrayAdapter<Message> {
                                     Color.green(accent),
                                     Color.blue(accent)));
         } else {
-            // reset in case the view holder is recycled from a highlighted message
+            // reset in case the view holder is recycled from a decorated message
             viewHolder.root().setBackgroundColor(Color.TRANSPARENT);
         }
+        viewHolder.selectionIndicator().setVisibility(selected ? View.VISIBLE : View.GONE);
+    }
+
+    private boolean onMessageBoxTouch(final View view, final MotionEvent event) {
+        this.doubleTapView = view;
+        this.doubleTapDetector.onTouchEvent(event);
+        if (this.replySwipeCallback != null) {
+            this.replySwipeCallback.onTouch(view, event);
+        }
+        // never consume; scrolling, the long press and the swipe keep working
+        return false;
     }
 
     private void displayDownloadableMessage(
@@ -1082,9 +1181,34 @@ public class MessageAdapter extends ArrayAdapter<Message> {
 
         displayReply(viewHolder, message, bubbleColor);
 
-        viewHolder.messageBox().setOnTouchListener(replySwipeCallback);
+        viewHolder
+                .messageBox()
+                .setOnClickListener(
+                        v -> {
+                            // in selection mode a plain tap toggles the selection
+                            if (onSelectionChanged != null && !selectedMessageUuids.isEmpty()) {
+                                toggleSelection(message);
+                            }
+                        });
+        viewHolder
+                .messageBox()
+                .setOnLongClickListener(
+                        v -> {
+                            if (onSelectionChanged == null) {
+                                // screens without selection support keep the long
+                                // press context menu
+                                return false;
+                            }
+                            // long press starts the selection mode instead of opening
+                            // the context menu (which is bound to double tap now)
+                            if (selectedMessageUuids.isEmpty()) {
+                                startSelection(message);
+                            }
+                            return true;
+                        });
+        viewHolder.messageBox().setOnTouchListener(this::onMessageBoxTouch);
 
-        applyHighlight(viewHolder, message);
+        applyItemDecorations(viewHolder, message);
 
         viewHolder
                 .contactPicture()
@@ -1643,6 +1767,10 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         void onReplyClicked(Message message);
     }
 
+    public interface OnSelectionChanged {
+        void onSelectionChanged();
+    }
+
     public static void setBackgroundTint(final ViewGroup view, final BubbleColor bubbleColor) {
         view.setBackgroundTintList(bubbleToColorStateList(view, bubbleColor));
     }
@@ -1806,6 +1934,8 @@ public class MessageAdapter extends ArrayAdapter<Message> {
 
         protected abstract TextView quotedBody();
 
+        protected abstract ImageView selectionIndicator();
+
         protected abstract ImageView contactPicture();
 
         protected abstract ChipGroup reactions();
@@ -1882,6 +2012,11 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         @Override
         protected TextView quotedBody() {
             return this.binding.messageContent.quotedBody;
+        }
+
+        @Override
+        protected ImageView selectionIndicator() {
+            return this.binding.selectionIndicator;
         }
 
         protected TextView encryption() {
@@ -1971,6 +2106,11 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         @Override
         protected TextView quotedBody() {
             return this.binding.messageContent.quotedBody;
+        }
+
+        @Override
+        protected ImageView selectionIndicator() {
+            return this.binding.selectionIndicator;
         }
 
         @Override
