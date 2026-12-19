@@ -138,5 +138,6 @@ public final class Namespace {
     public static final String STATELESS_FILE_SHARING = "urn:xmpp:sfs:0";
     public static final String FILE_METADATA = "urn:xmpp:file:metadata:0";
     public static final String URL_ADDRESS_INFORMATION = "http://jabber.org/protocol/url-data";
+    public static final String REPLY = "urn:xmpp:reply:0";
     public static final String SCHEDULED = "urn:custom:scheduled";
 }

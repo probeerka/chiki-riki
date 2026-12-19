@@ -16,6 +16,7 @@ import eu.siacs.conversations.entities.ScheduledMessage;
 import eu.siacs.conversations.services.XmppConnectionService;
 import eu.siacs.conversations.ui.adapter.ScheduledMessageAdapter;
 import eu.siacs.conversations.ui.interfaces.UiCallback;
+import eu.siacs.conversations.xmpp.Jid;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -45,6 +46,8 @@ public final class ScheduledMessagesHelper {
             final XmppConnectionService service,
             final Conversation conversation,
             final String body,
+            final String replyToId,
+            final Jid replyToJid,
             final Runnable onSuccess) {
         if (activity == null || service == null || conversation == null) {
             return;
@@ -61,7 +64,14 @@ public final class ScheduledMessagesHelper {
                             calendar.set(Calendar.MONTH, month);
                             calendar.set(Calendar.DAY_OF_MONTH, dayOfMonth);
                             showTimePicker(
-                                    activity, service, conversation, body, calendar, onSuccess);
+                                    activity,
+                                    service,
+                                    conversation,
+                                    body,
+                                    replyToId,
+                                    replyToJid,
+                                    calendar,
+                                    onSuccess);
                         },
                         calendar.get(Calendar.YEAR),
                         calendar.get(Calendar.MONTH),
@@ -75,6 +85,8 @@ public final class ScheduledMessagesHelper {
             final XmppConnectionService service,
             final Conversation conversation,
             final String body,
+            final String replyToId,
+            final Jid replyToJid,
             final Calendar calendar,
             final Runnable onSuccess) {
         final TimePickerDialog timePicker =
@@ -101,6 +113,8 @@ public final class ScheduledMessagesHelper {
                                     service,
                                     conversation,
                                     body,
+                                    replyToId,
+                                    replyToJid,
                                     selectedTimestamp,
                                     onSuccess);
                         },
@@ -115,10 +129,16 @@ public final class ScheduledMessagesHelper {
             final XmppConnectionService service,
             final Conversation conversation,
             final String body,
+            final String replyToId,
+            final Jid replyToJid,
             final long deliverAt,
             final Runnable onSuccess) {
         final Message message = new Message(conversation, body, conversation.getNextEncryption());
         Message.configurePrivateMessage(message);
+        if (replyToId != null) {
+            message.setReplyToId(replyToId);
+            message.setReplyToJid(replyToJid);
+        }
         if (conversation.isVibrateOnly()) {
             message.setNotifyMode("vibrate");
         }

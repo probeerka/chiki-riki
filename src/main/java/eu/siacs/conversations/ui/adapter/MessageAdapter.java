@@ -126,6 +126,7 @@ public class MessageAdapter extends ArrayAdapter<Message> {
     private OnContactPictureClicked mOnContactPictureClickedListener;
     private OnContactPictureLongClicked mOnContactPictureLongClickedListener;
     private OnQuoteListener mOnQuoteListener;
+    private OnReplyClicked mOnReplyClickedListener;
     private BubbleDesign bubbleDesign = new BubbleDesign(false, false, false, true, true);
     private final boolean mForceNames;
 
@@ -175,6 +176,10 @@ public class MessageAdapter extends ArrayAdapter<Message> {
 
     public void setOnQuoteListener(OnQuoteListener listener) {
         this.mOnQuoteListener = listener;
+    }
+
+    public void setOnReplyClicked(OnReplyClicked listener) {
+        this.mOnReplyClickedListener = listener;
     }
 
     @Override
@@ -671,6 +676,61 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         }
     }
 
+    private void displayReply(
+            final BubbleMessageItemViewHolder viewHolder,
+            final Message message,
+            final BubbleColor bubbleColor) {
+        final String replyToId = message.getReplyToId();
+        if (Strings.isNullOrEmpty(replyToId)
+                || !(message.getConversation() instanceof Conversation conversation)) {
+            viewHolder.quotedMessageContainer().setOnClickListener(null);
+            viewHolder.quotedMessageContainer().setVisibility(View.GONE);
+            return;
+        }
+        final var original = conversation.findReplyOrigin(replyToId);
+        viewHolder
+                .quotedAuthor()
+                .setTextColor(bubbleToOnSurfaceVariant(viewHolder.quotedAuthor(), bubbleColor));
+        viewHolder
+                .quotedBody()
+                .setTextColor(bubbleToOnSurfaceVariant(viewHolder.quotedBody(), bubbleColor));
+        if (original == null) {
+            // the original message is not in memory (too old or not fetched yet)
+            viewHolder.quotedAuthor().setText(R.string.original_message_not_found);
+            viewHolder.quotedBody().setText("");
+            viewHolder.quotedMessageContainer().setOnClickListener(null);
+        } else {
+            viewHolder.quotedAuthor().setText(UIHelper.getMessageDisplayName(original));
+            viewHolder.quotedBody().setText(replyPreview(original));
+            viewHolder
+                    .quotedMessageContainer()
+                    .setOnClickListener(
+                            v -> {
+                                if (mOnReplyClickedListener != null) {
+                                    mOnReplyClickedListener.onReplyClicked(original);
+                                }
+                            });
+        }
+        viewHolder.quotedMessageContainer().setVisibility(View.VISIBLE);
+    }
+
+    private String replyPreview(final Message original) {
+        if (original.isDeleted()) {
+            return original.isFileOrImage()
+                    ? activity.getString(R.string.file_deleted)
+                    : "";
+        }
+        if (original.isFileOrImage()) {
+            return UIHelper.getFileDescriptionString(activity, original);
+        }
+        if (!MessageUtils.isQuoteableEncryption(original)) {
+            // do not display ciphertext or decryption placeholders in the quote
+            return activity.getString(R.string.encrypted_message);
+        }
+        final String body = original.getBody();
+        return Strings.nullToEmpty(body);
+    }
+
     private void displayDownloadableMessage(
             final BubbleMessageItemViewHolder viewHolder,
             final Message message,
@@ -961,6 +1021,8 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         viewHolder.messageBox().setClipToOutline(true);
 
         resetClickListener(viewHolder.messageBox(), viewHolder.messageBody());
+
+        displayReply(viewHolder, message, bubbleColor);
 
         viewHolder
                 .contactPicture()
@@ -1515,6 +1577,10 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         void onQuote(String text);
     }
 
+    public interface OnReplyClicked {
+        void onReplyClicked(Message message);
+    }
+
     public static void setBackgroundTint(final ViewGroup view, final BubbleColor bubbleColor) {
         view.setBackgroundTintList(bubbleToColorStateList(view, bubbleColor));
     }
@@ -1672,6 +1738,12 @@ public class MessageAdapter extends ArrayAdapter<Message> {
 
         protected abstract TextView messageBody();
 
+        protected abstract LinearLayout quotedMessageContainer();
+
+        protected abstract TextView quotedAuthor();
+
+        protected abstract TextView quotedBody();
+
         protected abstract ImageView contactPicture();
 
         protected abstract ChipGroup reactions();
@@ -1733,6 +1805,21 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         @Override
         protected TextView messageBody() {
             return this.binding.messageContent.messageBody;
+        }
+
+        @Override
+        protected LinearLayout quotedMessageContainer() {
+            return this.binding.messageContent.quotedMessageContainer;
+        }
+
+        @Override
+        protected TextView quotedAuthor() {
+            return this.binding.messageContent.quotedAuthor;
+        }
+
+        @Override
+        protected TextView quotedBody() {
+            return this.binding.messageContent.quotedBody;
         }
 
         protected TextView encryption() {
@@ -1807,6 +1894,21 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         @Override
         protected TextView messageBody() {
             return this.binding.messageContent.messageBody;
+        }
+
+        @Override
+        protected LinearLayout quotedMessageContainer() {
+            return this.binding.messageContent.quotedMessageContainer;
+        }
+
+        @Override
+        protected TextView quotedAuthor() {
+            return this.binding.messageContent.quotedAuthor;
+        }
+
+        @Override
+        protected TextView quotedBody() {
+            return this.binding.messageContent.quotedBody;
         }
 
         @Override

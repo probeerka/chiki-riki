@@ -186,7 +186,8 @@ public class ConversationFragment extends XmppFragment
         implements EditMessage.KeyboardListener,
                 MessageAdapter.OnContactPictureLongClicked,
                 MessageAdapter.OnContactPictureClicked,
-                MessageAdapter.OnQuoteListener {
+                MessageAdapter.OnQuoteListener,
+                MessageAdapter.OnReplyClicked {
 
     public static final List<AttachmentChoice> ATTACHMENT_CHOICES =
             Arrays.asList(
@@ -516,6 +517,7 @@ public class ConversationFragment extends XmppFragment
                 return true;
             };
     private Message selectedMessage;
+    private Message replyToMessage = null;
     private final OnClickListener mEnableAccountListener =
             new OnClickListener() {
                 @Override
@@ -1068,6 +1070,10 @@ public class ConversationFragment extends XmppFragment
         if (conversation.getCorrectingMessage() == null) {
             message = new Message(conversation, body, conversation.getNextEncryption());
             Message.configurePrivateMessage(message);
+            if (this.replyToMessage != null) {
+                message.setReplyToId(this.replyToMessage.getMessageId());
+                message.setReplyToJid(replyToJid(this.replyToMessage));
+            }
         } else {
             message = conversation.getCorrectingMessage();
             final var uuid = message.getUuid();
@@ -1433,6 +1439,8 @@ public class ConversationFragment extends XmppFragment
 
         binding.textSendButton.setOnClickListener(this.mSendButtonListener);
 
+        binding.replyCancel.setOnClickListener(v -> clearReply());
+
         binding.textSendButton.setOnLongClickListener(
                 v -> {
                     final Editable text = binding.textInput.getText();
@@ -1462,6 +1470,12 @@ public class ConversationFragment extends XmppFragment
                                             getXmppConnectionService(),
                                             conversation,
                                             text.toString(),
+                                            replyToMessage == null
+                                                    ? null
+                                                    : replyToMessage.getMessageId(),
+                                            replyToMessage == null
+                                                    ? null
+                                                    : replyToJid(replyToMessage),
                                             this::messageSent);
                                     return true;
                                 }
@@ -1501,6 +1515,7 @@ public class ConversationFragment extends XmppFragment
         messageListAdapter.setOnContactPictureClicked(this);
         messageListAdapter.setOnContactPictureLongClicked(this);
         messageListAdapter.setOnQuoteListener(this);
+        messageListAdapter.setOnReplyClicked(this);
         binding.messagesView.setAdapter(messageListAdapter);
 
         registerForContextMenu(binding.messagesView);
@@ -1545,6 +1560,7 @@ public class ConversationFragment extends XmppFragment
         messageListAdapter.setOnContactPictureClicked(null);
         messageListAdapter.setOnContactPictureLongClicked(null);
         messageListAdapter.setOnQuoteListener(null);
+        messageListAdapter.setOnReplyClicked(null);
     }
 
     private void quoteText(String text) {
@@ -1568,6 +1584,100 @@ public class ConversationFragment extends XmppFragment
     @Override
     public void onQuote(String text) {
         quoteText(text);
+    }
+
+    private void setupReply(final Message message) {
+        if (message == null || message.getType() == Message.TYPE_STATUS) {
+            return;
+        }
+        this.replyToMessage = message;
+        binding.replyAuthor.setText(UIHelper.getMessageDisplayName(message));
+        binding.replyBody.setText(replyPreviewText(message));
+        binding.replyPreview.setVisibility(View.VISIBLE);
+        binding.textInput.requestFocus();
+        final InputMethodManager inputMethodManager =
+                (InputMethodManager)
+                        requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (inputMethodManager != null) {
+            inputMethodManager.showSoftInput(
+                    binding.textInput, InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private void clearReply() {
+        this.replyToMessage = null;
+        if (this.binding != null) {
+            this.binding.replyPreview.setVisibility(View.GONE);
+        }
+    }
+
+    private String replyPreviewText(final Message message) {
+        if (message.isDeleted()) {
+            return message.isFileOrImage() ? getString(R.string.file_deleted) : "";
+        }
+        if (message.isFileOrImage()) {
+            return UIHelper.getFileDescriptionString(requireContext(), message);
+        }
+        if (!MessageUtils.isQuoteableEncryption(message)) {
+            // do not display ciphertext or decryption placeholders in the reply preview
+            return getString(R.string.encrypted_message);
+        }
+        return Strings.nullToEmpty(message.getBody());
+    }
+
+    private Jid replyToJid(final Message original) {
+        final Conversation conversation = (Conversation) original.getConversation();
+        if (conversation.getMode() == Conversation.MODE_MULTI) {
+            if (original.getStatus() == Message.STATUS_RECEIVED) {
+                // occupant JID of the author of the original message (XEP-0461)
+                return original.getCounterpart();
+            }
+            final var self = conversation.getMucOptions().getSelf();
+            return self.getFullJid();
+        }
+        if (original.getStatus() == Message.STATUS_RECEIVED) {
+            return original.getCounterpart() == null
+                    ? null
+                    : original.getCounterpart().asBareJid();
+        }
+        // replying to one of our own messages in a 1:1 chat
+        return conversation.getAccount().getJid().asBareJid();
+    }
+
+    @Override
+    public void onReplyClicked(final Message original) {
+        if (this.binding == null) {
+            return;
+        }
+        final int position;
+        synchronized (this.messageList) {
+            position = getIndexOf(original.getUuid(), this.messageList);
+        }
+        if (position < 0) {
+            return;
+        }
+        binding.messagesView.smoothScrollToPosition(position);
+        // briefly flash the original message once it is (or if it already is) visible
+        binding.messagesView.post(
+                () -> {
+                    if (this.binding == null) {
+                        return;
+                    }
+                    final int first = binding.messagesView.getFirstVisiblePosition();
+                    final View child = binding.messagesView.getChildAt(position - first);
+                    if (child != null) {
+                        child.animate()
+                                .alpha(0.3f)
+                                .setDuration(200)
+                                .withEndAction(
+                                        () ->
+                                                child.animate()
+                                                        .alpha(1f)
+                                                        .setDuration(400)
+                                                        .start())
+                                .start();
+                    }
+                });
     }
 
     @Override
@@ -1619,6 +1729,7 @@ public class ConversationFragment extends XmppFragment
             final MenuItem copyMessage = menu.findItem(R.id.copy_message);
             final MenuItem copyLink = menu.findItem(R.id.copy_link);
             final MenuItem quoteMessage = menu.findItem(R.id.quote_message);
+            final MenuItem replyMessage = menu.findItem(R.id.action_reply);
             final MenuItem retryDecryption = menu.findItem(R.id.retry_decryption);
             final MenuItem correctMessage = menu.findItem(R.id.correct_message);
             final MenuItem viewEditHistory = menu.findItem(R.id.view_edit_history);
@@ -1715,6 +1826,8 @@ public class ConversationFragment extends XmppFragment
                 }
             }
             viewEditHistory.setVisible(m.hasEditHistory());
+            replyMessage.setVisible(
+                    !deleted && m.getStatus() != Message.STATUS_SEND_FAILED);
             if (m.getEncryption() == Message.ENCRYPTION_DECRYPTION_FAILED && !deleted) {
                 retryDecryption.setVisible(true);
             }
@@ -1804,6 +1917,9 @@ public class ConversationFragment extends XmppFragment
             return true;
         } else if (itemId == R.id.quote_message) {
             quoteMessage(selectedMessage);
+            return true;
+        } else if (itemId == R.id.action_reply) {
+            setupReply(selectedMessage);
             return true;
         } else if (itemId == R.id.send_again) {
             resendMessage(selectedMessage, false);
@@ -2935,6 +3051,7 @@ public class ConversationFragment extends XmppFragment
         if (conversation == null) {
             return false;
         }
+        final boolean changedConversation = this.conversation != conversation;
         this.conversation = conversation;
         // once we set the conversation all is good and it will automatically do the right thing in
         // onStart()
@@ -2974,6 +3091,9 @@ public class ConversationFragment extends XmppFragment
             this.binding.textInput.setText(CharSequences.EMPTY_STRING);
         }
         this.binding.textInput.setKeyboardListener(this);
+        if (changedConversation) {
+            clearReply();
+        }
         this.messageListAdapter.updatePreferences();
         final var appSettings = new AppSettings(requireContext());
         this.inputSettings =
@@ -3382,6 +3502,7 @@ public class ConversationFragment extends XmppFragment
     protected void messageSent() {
         mSendingPgpMessage.set(false);
         this.binding.textInput.setText("");
+        clearReply();
         if (conversation.setCorrectingMessage(null)) {
             this.binding.textInput.append(conversation.getDraftMessage());
             conversation.setDraftMessage(null);

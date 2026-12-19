@@ -96,6 +96,8 @@ public class Message extends AbstractEntity
     public static final String OCCUPANT_ID = "occupantId";
     public static final String REACTIONS = "reactions";
     public static final String NOTIFY_MODE = "notifyMode";
+    public static final String REPLY_TO_ID = "replyToId";
+    public static final String REPLY_TO_JID = "replyToJid";
     public static final String ME_COMMAND = "/me ";
 
     public static final String ERROR_MESSAGE_CANCELLED = "eu.siacs.conversations.cancelled";
@@ -129,6 +131,8 @@ public class Message extends AbstractEntity
     private final Set<ReadByMarker> readByMarkers = new CopyOnWriteArraySet<>();
     private String occupantId;
     private Collection<Reaction> reactions = Collections.emptyList();
+    private String replyToId = null;
+    private Jid replyToJid = null;
 
     private Boolean isGeoUri = null;
     private Boolean isEmojisOnly = null;
@@ -300,6 +304,9 @@ public class Message extends AbstractEntity
                                 cursor.getString(cursor.getColumnIndexOrThrow(REACTIONS))));
         message.setNotifyMode(
                 cursor.getString(cursor.getColumnIndexOrThrow(NOTIFY_MODE)));
+        message.setReplyToId(cursor.getString(cursor.getColumnIndexOrThrow(REPLY_TO_ID)));
+        message.setReplyToJid(
+                fromString(cursor.getString(cursor.getColumnIndexOrThrow(REPLY_TO_JID))));
         return message;
     }
 
@@ -388,6 +395,12 @@ public class Message extends AbstractEntity
         values.put(OCCUPANT_ID, occupantId);
         values.put(REACTIONS, Reaction.toString(this.reactions));
         values.put(NOTIFY_MODE, notifyMode);
+        values.put(REPLY_TO_ID, replyToId);
+        if (replyToJid == null) {
+            values.putNull(REPLY_TO_JID);
+        } else {
+            values.put(REPLY_TO_JID, replyToJid.toString());
+        }
         return values;
     }
 
@@ -671,6 +684,22 @@ public class Message extends AbstractEntity
 
     public void setNotifyMode(String notifyMode) {
         this.notifyMode = notifyMode == null ? "normal" : notifyMode;
+    }
+
+    public String getReplyToId() {
+        return this.replyToId;
+    }
+
+    public void setReplyToId(final String replyToId) {
+        this.replyToId = replyToId;
+    }
+
+    public Jid getReplyToJid() {
+        return this.replyToJid;
+    }
+
+    public void setReplyToJid(final Jid replyToJid) {
+        this.replyToJid = replyToJid;
     }
 
     public boolean edited() {

@@ -57,6 +57,7 @@ import im.conversations.android.xmpp.model.occupant.OccupantId;
 import im.conversations.android.xmpp.model.oob.OutOfBandData;
 import im.conversations.android.xmpp.model.pubsub.event.Event;
 import im.conversations.android.xmpp.model.reactions.Reactions;
+import im.conversations.android.xmpp.model.reply.Reply;
 import im.conversations.android.xmpp.model.retraction.Retract;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -66,6 +67,40 @@ public class MessageParser extends AbstractParser
 
     public MessageParser(final XmppConnectionService service, final XmppConnection connection) {
         super(service, connection);
+    }
+
+    private static String stripReplyFallback(
+            final im.conversations.android.xmpp.model.stanza.Message packet, final String content) {
+        for (final var fallback : packet.getExtensions(Fallback.class)) {
+            if (!Namespace.REPLY.equals(fallback.getFor())) {
+                continue;
+            }
+            final var bodyElement = fallback.getExtension(Body.class);
+            if (bodyElement == null) {
+                continue;
+            }
+            final var start = bodyElement.getOptionalIntAttribute("start");
+            final var end = bodyElement.getOptionalIntAttribute("end");
+            if (!start.isPresent() || !end.isPresent() || start.get() != 0) {
+                continue;
+            }
+            // XEP-0428 indices are measured in Unicode code points
+            final int charIndex = codePointOffsetToCharIndex(content, end.get());
+            if (charIndex > 0 && charIndex <= content.length()) {
+                return content.substring(charIndex);
+            }
+        }
+        return content;
+    }
+
+    private static int codePointOffsetToCharIndex(final String content, final int codePoints) {
+        int charIndex = 0;
+        int codePointOffset = 0;
+        while (charIndex < content.length() && codePointOffset < codePoints) {
+            charIndex += Character.charCount(content.codePointAt(charIndex));
+            codePointOffset++;
+        }
+        return charIndex;
     }
 
     private Message parseAxolotlChat(
@@ -362,6 +397,15 @@ public class MessageParser extends AbstractParser
             bodyIsFallback = false;
         }
 
+        final String replyStrippedBody;
+        if (body != null && packet.hasExtension(Reply.class)) {
+            // XEP-0461: strip the reply fallback (XEP-0428) from the body so the
+            // quote is not displayed twice
+            replyStrippedBody = stripReplyFallback(packet, body.content);
+        } else {
+            replyStrippedBody = body == null ? null : body.content;
+        }
+
         if ((body != null && !bodyIsFallback)
                 || pgpEncrypted != null
                 || (axolotlEncrypted != null && axolotlEncrypted.hasExtension(Payload.class))
@@ -511,7 +555,12 @@ public class MessageParser extends AbstractParser
                     message.setEncryption(Message.ENCRYPTION_DECRYPTED);
                 }
             } else {
-                message = new Message(conversation, body.content, Message.ENCRYPTION_NONE, status);
+                message =
+                        new Message(
+                                conversation,
+                                replyStrippedBody,
+                                Message.ENCRYPTION_NONE,
+                                status);
                 if (body.count > 1) {
                     message.setBodyLanguage(body.language);
                 }
@@ -521,6 +570,22 @@ public class MessageParser extends AbstractParser
             message.setRemoteMsgId(remoteMsgId);
             message.setServerMsgId(serverMsgId);
             message.setCarbon(isCarbon);
+            final var reply = packet.getExtension(Reply.class);
+            if (reply != null) {
+                message.setReplyToId(reply.getId());
+                final var replyTo = reply.getTo();
+                if (replyTo != null) {
+                    try {
+                        message.setReplyToJid(Jid.of(replyTo));
+                    } catch (final IllegalArgumentException e) {
+                        Log.e(
+                                Config.LOGTAG,
+                                account.getJid().asBareJid()
+                                        + ": encountered invalid reply-to JID "
+                                        + replyTo);
+                    }
+                }
+            }
             message.setTime(timestamp);
             if (body != null && body.content != null && body.content.equals(oobUrl)) {
                 message.setOob(true);

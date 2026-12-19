@@ -1,5 +1,6 @@
 package eu.siacs.conversations.generator;
 
+import com.google.common.base.Strings;
 import eu.siacs.conversations.crypto.axolotl.AxolotlService;
 import eu.siacs.conversations.crypto.axolotl.XmppAxolotlMessage;
 import eu.siacs.conversations.entities.Account;
@@ -7,6 +8,7 @@ import eu.siacs.conversations.entities.Conversation;
 import eu.siacs.conversations.entities.Conversational;
 import eu.siacs.conversations.entities.Message;
 import eu.siacs.conversations.services.XmppConnectionService;
+import eu.siacs.conversations.utils.MessageUtils;
 import eu.siacs.conversations.xml.Namespace;
 import eu.siacs.conversations.xmpp.Jid;
 import im.conversations.android.xmpp.model.correction.Replace;
@@ -16,6 +18,7 @@ import im.conversations.android.xmpp.model.file.File;
 import im.conversations.android.xmpp.model.hints.Store;
 import im.conversations.android.xmpp.model.markers.Markable;
 import im.conversations.android.xmpp.model.oob.OutOfBandData;
+import im.conversations.android.xmpp.model.reply.Reply;
 import im.conversations.android.xmpp.model.sfs.FileSharing;
 import im.conversations.android.xmpp.model.sfs.Sources;
 import im.conversations.android.xmpp.model.unique.OriginId;
@@ -66,6 +69,12 @@ public class MessageGenerator extends AbstractGenerator {
         }
         if (message.edited()) {
             packet.addExtension(new Replace(message.getMessageId()));
+        }
+        final String replyToId = message.getReplyToId();
+        if (!Strings.isNullOrEmpty(replyToId)) {
+            final Jid replyToJid = message.getReplyToJid();
+            packet.addExtension(
+                    new Reply(replyToJid == null ? null : replyToJid.toString(), replyToId));
         }
         if ("vibrate".equals(message.getNotifyMode())) {
             packet.addChild("notify", "urn:custom:notify").setAttribute("mode", "vibrate");
@@ -128,8 +137,53 @@ public class MessageGenerator extends AbstractGenerator {
         } else {
             content = message.getBody();
         }
-        packet.setBody(content);
+        final var replyFallbackPrefix =
+                message.hasFileOnRemoteHost() ? null : replyFallbackPrefix(message);
+        if (replyFallbackPrefix == null) {
+            packet.setBody(content);
+        } else {
+            // XEP-0461: prepend a quoted line for clients without reply support and
+            // mark it as fallback (XEP-0428) so supporting clients can strip it again
+            packet.setBody(replyFallbackPrefix + content);
+            final var fallbackBody = new Body();
+            fallbackBody.setAttribute("start", "0");
+            fallbackBody.setAttribute(
+                    "end",
+                    String.valueOf(
+                            replyFallbackPrefix.codePointCount(
+                                    0, replyFallbackPrefix.length())));
+            packet.addExtension(new Fallback(Reply.class, fallbackBody));
+        }
         return packet;
+    }
+
+    private String replyFallbackPrefix(final Message message) {
+        final String replyToId = message.getReplyToId();
+        if (Strings.isNullOrEmpty(replyToId)) {
+            return null;
+        }
+        final var conversation = message.getConversation();
+        if (!(conversation instanceof Conversation c)) {
+            return null;
+        }
+        final var original = c.findReplyOrigin(replyToId);
+        if (original == null) {
+            return null;
+        }
+        if (original.isDeleted()
+                || original.isFileOrImage()
+                || !MessageUtils.isQuoteableEncryption(original)) {
+            // never leak ciphertext, decryption placeholders, file URLs or retracted
+            // text into a plain text fallback; XEP-0461 permits sending <reply>
+            // without <fallback>
+            return null;
+        }
+        final var quote = MessageUtils.prepareQuote(original);
+        final var lines = quote.split("\n");
+        if (lines.length == 0 || lines[0].isEmpty()) {
+            return null;
+        }
+        return "> " + lines[0] + "\n";
     }
 
     public im.conversations.android.xmpp.model.stanza.Message generatePgpChat(Message message) {

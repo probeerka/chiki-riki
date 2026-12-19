@@ -76,7 +76,7 @@ import org.whispersystems.libsignal.state.SignedPreKeyRecord;
 public class DatabaseBackend extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "history";
-    private static final int DATABASE_VERSION = 56;
+    private static final int DATABASE_VERSION = 57;
 
     private static boolean requiresMessageIndexRebuild = false;
     private static DatabaseBackend instance = null;
@@ -497,6 +497,10 @@ public class DatabaseBackend extends SQLiteOpenHelper {
                         + Message.REACTIONS
                         + " TEXT,"
                         + Message.REMOTE_MSG_ID
+                        + " TEXT, "
+                        + Message.REPLY_TO_ID
+                        + " TEXT, "
+                        + Message.REPLY_TO_JID
                         + " TEXT, FOREIGN KEY("
                         + Message.CONVERSATION
                         + ") REFERENCES "
@@ -1113,6 +1117,20 @@ public class DatabaseBackend extends SQLiteOpenHelper {
                             + " ADD COLUMN "
                             + Message.NOTIFY_MODE
                             + " TEXT DEFAULT 'normal'");
+        }
+        if (oldVersion < 57 && newVersion >= 57) {
+            db.execSQL(
+                    "ALTER TABLE "
+                            + Message.TABLENAME
+                            + " ADD COLUMN "
+                            + Message.REPLY_TO_ID
+                            + " TEXT");
+            db.execSQL(
+                    "ALTER TABLE "
+                            + Message.TABLENAME
+                            + " ADD COLUMN "
+                            + Message.REPLY_TO_JID
+                            + " TEXT");
         }
     }
 
