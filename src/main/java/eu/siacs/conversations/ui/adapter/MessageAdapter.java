@@ -23,11 +23,9 @@ import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.util.DisplayMetrics;
 import android.view.ActionMode;
-import android.view.GestureDetector;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -143,8 +141,6 @@ public class MessageAdapter extends ArrayAdapter<Message> {
     private final Set<String> selectedMessageUuids = new HashSet<>();
     private boolean textSelectionActive = false;
     private OnSelectionChanged onSelectionChanged = null;
-    private final GestureDetector doubleTapDetector;
-    private View doubleTapView = null;
     private final Handler highlightHandler = new Handler(Looper.getMainLooper());
     private final Runnable clearHighlightRunnable =
             () -> {
@@ -165,23 +161,6 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         metrics = getContext().getResources().getDisplayMetrics();
         updatePreferences();
         this.mForceNames = forceNames;
-        this.doubleTapDetector =
-                new GestureDetector(
-                        activity,
-                        new GestureDetector.SimpleOnGestureListener() {
-                            @Override
-                            public boolean onDoubleTap(final MotionEvent event) {
-                                // double tap opens the context menu (long press starts
-                                // the selection mode); only in screens that support
-                                // selection and while nothing is selected
-                                if (onSelectionChanged != null
-                                        && selectedMessageUuids.isEmpty()
-                                        && doubleTapView != null) {
-                                    doubleTapView.showContextMenu();
-                                }
-                                return true;
-                            }
-                        });
     }
 
     public MessageAdapter(final XmppActivity activity, final List<Message> messages) {
@@ -739,6 +718,15 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         final TextView messageBody = viewHolder.messageBody();
         final boolean textSelectable = isInSelectionMode() || textSelectionActive;
         if (textSelectable) {
+            messageBody.setOnClickListener(
+                    v -> {
+                        // in selection mode a plain tap on the text toggles the
+                        // selection; while a word selection is active the editor
+                        // handles the tap instead
+                        if (isInSelectionMode()) {
+                            toggleSelection(message);
+                        }
+                    });
             messageBody.setOnLongClickListener(
                     v -> {
                         if (isInSelectionMode()) {
@@ -754,10 +742,11 @@ public class MessageAdapter extends ArrayAdapter<Message> {
                     });
             messageBody.setTextIsSelectable(true);
         } else {
-            // in normal mode the text is not selectable so long press and double
-            // tap anywhere on the message are handled by the bubble (multi
-            // selection and context menu); links stay clickable through the
-            // movement method
+            // in normal mode the text is not selectable so taps and long presses
+            // anywhere on the message fall through to the bubble (context menu
+            // and multi selection); links stay clickable through the movement
+            // method
+            messageBody.setOnClickListener(null);
             messageBody.setOnLongClickListener(null);
             messageBody.setTextIsSelectable(false);
         }
@@ -803,8 +792,9 @@ public class MessageAdapter extends ArrayAdapter<Message> {
                     @Override
                     public void onDestroyActionMode(ActionMode mode) {
                         textSelectionActive = false;
-                        // re-render so the text becomes non selectable again once
-                        // the word selection is closed
+                        // make the text non selectable again right away and
+                        // re-render so the other views follow
+                        messageBody.setTextIsSelectable(false);
                         notifyDataSetChanged();
                     }
                 });
@@ -916,16 +906,6 @@ public class MessageAdapter extends ArrayAdapter<Message> {
             viewHolder.root().setBackgroundColor(Color.TRANSPARENT);
         }
         viewHolder.selectionIndicator().setVisibility(selected ? View.VISIBLE : View.GONE);
-    }
-
-    private boolean onMessageBoxTouch(final View view, final MotionEvent event) {
-        this.doubleTapView = view;
-        this.doubleTapDetector.onTouchEvent(event);
-        if (this.replySwipeCallback != null) {
-            this.replySwipeCallback.onTouch(view, event);
-        }
-        // never consume; scrolling, the long press and the swipe keep working
-        return false;
     }
 
     private void displayDownloadableMessage(
@@ -1225,9 +1205,15 @@ public class MessageAdapter extends ArrayAdapter<Message> {
                 .messageBox()
                 .setOnClickListener(
                         v -> {
-                            // in selection mode a plain tap toggles the selection
-                            if (onSelectionChanged != null && !selectedMessageUuids.isEmpty()) {
+                            if (onSelectionChanged == null) {
+                                return;
+                            }
+                            if (isInSelectionMode()) {
+                                // in selection mode a plain tap toggles the selection
                                 toggleSelection(message);
+                            } else {
+                                // in normal mode a plain tap opens the context menu
+                                v.showContextMenu();
                             }
                         });
         viewHolder
@@ -1239,14 +1225,14 @@ public class MessageAdapter extends ArrayAdapter<Message> {
                                 // press context menu
                                 return false;
                             }
-                            // long press starts the selection mode instead of opening
-                            // the context menu (which is bound to double tap now)
+                            // long press starts the selection mode instead of
+                            // opening the context menu
                             if (selectedMessageUuids.isEmpty()) {
                                 startSelection(message);
                             }
                             return true;
                         });
-        viewHolder.messageBox().setOnTouchListener(this::onMessageBoxTouch);
+        viewHolder.messageBox().setOnTouchListener(replySwipeCallback);
 
         applyItemDecorations(viewHolder, message);
 
