@@ -775,8 +775,7 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         if (highlight) {
             final var accent =
                     MaterialColors.getColor(
-                            viewHolder.root(),
-                            com.google.android.material.R.attr.colorPrimary);
+                            viewHolder.root(), androidx.appcompat.R.attr.colorPrimary);
             viewHolder.root()
                     .setBackgroundColor(
                             Color.argb(
