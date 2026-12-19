@@ -6,8 +6,11 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
@@ -114,6 +117,9 @@ public class MessageAdapter extends ArrayAdapter<Message> {
     public static final String BODY_LOAD_MORE = "LOAD_MORE";
     public static final String BODY_LOCAL_TIME = "LOCAL_TIME";
     public static final String BODY_DND = "DND";
+
+    private static final long HIGHLIGHT_DURATION_MS = 1000;
+    private static final int HIGHLIGHT_ALPHA = 0x40;
     private static final int END = 0;
     private static final int START = 1;
     private static final int STATUS = 2;
@@ -127,6 +133,17 @@ public class MessageAdapter extends ArrayAdapter<Message> {
     private OnContactPictureLongClicked mOnContactPictureLongClickedListener;
     private OnQuoteListener mOnQuoteListener;
     private OnReplyClicked mOnReplyClickedListener;
+    private View.OnTouchListener replySwipeCallback = null;
+    private String highlightedUuid = null;
+    private final Handler highlightHandler = new Handler(Looper.getMainLooper());
+    private final Runnable clearHighlightRunnable =
+            () -> {
+                if (this.highlightedUuid == null) {
+                    return;
+                }
+                this.highlightedUuid = null;
+                notifyDataSetChanged();
+            };
     private BubbleDesign bubbleDesign = new BubbleDesign(false, false, false, true, true);
     private final boolean mForceNames;
 
@@ -180,6 +197,27 @@ public class MessageAdapter extends ArrayAdapter<Message> {
 
     public void setOnReplyClicked(OnReplyClicked listener) {
         this.mOnReplyClickedListener = listener;
+    }
+
+    public void setReplySwipeCallback(final View.OnTouchListener listener) {
+        this.replySwipeCallback = listener;
+    }
+
+    /**
+     * Highlights the message with the given uuid with a semi transparent accent for about a
+     * second. The highlight is state driven (re-applied on every bind) so it survives view
+     * recycling; the ListView will simply re-render without it once the handler cleared it.
+     *
+     * @param uuid the uuid of the message to highlight
+     */
+    public void highlightMessage(final String uuid) {
+        if (uuid == null) {
+            return;
+        }
+        this.highlightedUuid = uuid;
+        notifyDataSetChanged();
+        this.highlightHandler.removeCallbacks(clearHighlightRunnable);
+        this.highlightHandler.postDelayed(clearHighlightRunnable, HIGHLIGHT_DURATION_MS);
     }
 
     @Override
@@ -731,6 +769,27 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         return Strings.nullToEmpty(body);
     }
 
+    private void applyHighlight(final BubbleMessageItemViewHolder viewHolder, final Message message) {
+        final boolean highlight =
+                highlightedUuid != null && highlightedUuid.equals(message.getUuid());
+        if (highlight) {
+            final var accent =
+                    MaterialColors.getColor(
+                            viewHolder.root(),
+                            com.google.android.material.R.attr.colorPrimary);
+            viewHolder.root()
+                    .setBackgroundColor(
+                            Color.argb(
+                                    HIGHLIGHT_ALPHA,
+                                    Color.red(accent),
+                                    Color.green(accent),
+                                    Color.blue(accent)));
+        } else {
+            // reset in case the view holder is recycled from a highlighted message
+            viewHolder.root().setBackgroundColor(Color.TRANSPARENT);
+        }
+    }
+
     private void displayDownloadableMessage(
             final BubbleMessageItemViewHolder viewHolder,
             final Message message,
@@ -1023,6 +1082,10 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         resetClickListener(viewHolder.messageBox(), viewHolder.messageBody());
 
         displayReply(viewHolder, message, bubbleColor);
+
+        viewHolder.messageBox().setOnTouchListener(replySwipeCallback);
+
+        applyHighlight(viewHolder, message);
 
         viewHolder
                 .contactPicture()

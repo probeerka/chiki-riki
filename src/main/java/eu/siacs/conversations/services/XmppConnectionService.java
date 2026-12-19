@@ -352,21 +352,32 @@ public class XmppConnectionService extends Service {
     }
 
     public ListenableFuture<Void> attachLocationToConversation(
-            final Conversation conversation, final Uri uri) {
+            final Conversation conversation,
+            final Uri uri,
+            final String replyToId,
+            final Jid replyToJid) {
         final var encryption = conversation.getNextEncryption();
         final Message message = new Message(conversation, uri.toString(), encryption);
         Message.configurePrivateMessage(message);
+        message.setReplyToId(replyToId);
+        message.setReplyToJid(replyToJid);
         return encryptIfNeededAndSend(message);
     }
 
     public ListenableFuture<Void> attachFileToConversation(
-            final Conversation conversation, final Uri uri, final String type) {
+            final Conversation conversation,
+            final Uri uri,
+            final String type,
+            final String replyToId,
+            final Jid replyToJid) {
         final Message message;
         if (conversation.getNextEncryption() == Message.ENCRYPTION_PGP) {
             message = new Message(conversation, "", Message.ENCRYPTION_DECRYPTED);
         } else {
             message = new Message(conversation, "", conversation.getNextEncryption());
         }
+        message.setReplyToId(replyToId);
+        message.setReplyToJid(replyToJid);
         if (!Message.configurePrivateFileMessage(message)) {
             message.setCounterpart(conversation.getNextCounterpart());
             message.setType(Message.TYPE_FILE);
@@ -388,10 +399,14 @@ public class XmppConnectionService extends Service {
     }
 
     public ListenableFuture<Void> attachImageToConversation(
-            final Conversation conversation, final Uri uri, final String type) {
+            final Conversation conversation,
+            final Uri uri,
+            final String type,
+            final String replyToId,
+            final Jid replyToJid) {
         final var messageUuid = FileBackend.getMessageUuid(this, uri);
         if (messageUuid.isPresent()) {
-            return attachFileToConversation(conversation, uri, type);
+            return attachFileToConversation(conversation, uri, type, replyToId, replyToJid);
         }
         final String mimeType = MimeUtils.guessMimeTypeFromUriAndMime(this, uri, type);
         final String compressPictures = getCompressPicturesPreference();
@@ -403,7 +418,7 @@ public class XmppConnectionService extends Service {
                     Config.LOGTAG,
                     conversation.getAccount().getJid().asBareJid()
                             + ": not compressing picture. sending as file");
-            return attachFileToConversation(conversation, uri, mimeType);
+            return attachFileToConversation(conversation, uri, mimeType, replyToId, replyToJid);
         }
         final Message message;
         if (conversation.getNextEncryption() == Message.ENCRYPTION_PGP) {
@@ -411,6 +426,8 @@ public class XmppConnectionService extends Service {
         } else {
             message = new Message(conversation, "", conversation.getNextEncryption());
         }
+        message.setReplyToId(replyToId);
+        message.setReplyToJid(replyToJid);
         if (!Message.configurePrivateFileMessage(message)) {
             message.setCounterpart(conversation.getNextCounterpart());
             message.setType(Message.TYPE_IMAGE);

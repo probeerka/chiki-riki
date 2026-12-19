@@ -122,6 +122,7 @@ import eu.siacs.conversations.ui.util.DateSeparator;
 import eu.siacs.conversations.ui.util.EditMessageActionModeCallback;
 import eu.siacs.conversations.ui.util.ListViewUtils;
 import eu.siacs.conversations.ui.util.MenuDoubleTabUtil;
+import eu.siacs.conversations.ui.util.MessageReplySwipeCallback;
 import eu.siacs.conversations.ui.util.MucDetailsContextMenuHelper;
 import eu.siacs.conversations.ui.util.PendingItem;
 import eu.siacs.conversations.ui.util.PresenceSelector;
@@ -956,19 +957,27 @@ public class ConversationFragment extends XmppFragment
         }
     }
 
-    private void attachLocationToConversation(final Conversation conversation, final Uri uri) {
+    private void attachLocationToConversation(
+            final Conversation conversation,
+            final Uri uri,
+            final String replyToId,
+            final Jid replyToJid) {
         if (conversation == null) {
             return;
         }
         final var future =
                 requireXmppActivity()
                         .xmppConnectionService
-                        .attachLocationToConversation(conversation, uri);
+                        .attachLocationToConversation(conversation, uri, replyToId, replyToJid);
         // TODO add callback to potentially show PGP errors
     }
 
     private void attachFileToConversation(
-            final Conversation conversation, final Uri uri, final String type) {
+            final Conversation conversation,
+            final Uri uri,
+            final String type,
+            final String replyToId,
+            final Jid replyToJid) {
         if (conversation == null) {
             return;
         }
@@ -979,7 +988,8 @@ public class ConversationFragment extends XmppFragment
         final var future =
                 requireXmppActivity()
                         .xmppConnectionService
-                        .attachFileToConversation(conversation, uri, type);
+                        .attachFileToConversation(
+                                conversation, uri, type, replyToId, replyToJid);
         Futures.addCallback(
                 future,
                 new FutureCallback<>() {
@@ -1005,7 +1015,11 @@ public class ConversationFragment extends XmppFragment
     }
 
     private void attachImageToConversation(
-            final Conversation conversation, final Uri uri, final String type) {
+            final Conversation conversation,
+            final Uri uri,
+            final String type,
+            final String replyToId,
+            final Jid replyToJid) {
         if (conversation == null) {
             return;
         }
@@ -1016,7 +1030,8 @@ public class ConversationFragment extends XmppFragment
         final var future =
                 requireXmppActivity()
                         .xmppConnectionService
-                        .attachImageToConversation(conversation, uri, type);
+                        .attachImageToConversation(
+                                conversation, uri, type, replyToId, replyToJid);
         Futures.addCallback(
                 future,
                 new FutureCallback<>() {
@@ -1277,28 +1292,43 @@ public class ConversationFragment extends XmppFragment
         }
         final PresenceSelector.OnPresenceSelected callback =
                 () -> {
+                    final var replyToMessage = this.replyToMessage;
+                    final String replyToId =
+                            replyToMessage == null ? null : replyToMessage.getMessageId();
+                    final Jid replyToJid =
+                            replyToMessage == null ? null : replyToJid(replyToMessage);
                     for (final var i = attachments.iterator(); i.hasNext(); i.remove()) {
                         final var attachment = i.next();
                         if (attachment.getType() == Attachment.Type.LOCATION) {
-                            attachLocationToConversation(conversation, attachment.getUri());
+                            attachLocationToConversation(
+                                    conversation, attachment.getUri(), replyToId, replyToJid);
                         } else if (attachment.getType() == Attachment.Type.IMAGE) {
                             Log.d(
                                     Config.LOGTAG,
                                     "ConversationsActivity.commitAttachments() - attaching image to"
                                             + " conversations. CHOOSE_IMAGE");
                             attachImageToConversation(
-                                    conversation, attachment.getUri(), attachment.getMime());
+                                    conversation,
+                                    attachment.getUri(),
+                                    attachment.getMime(),
+                                    replyToId,
+                                    replyToJid);
                         } else {
                             Log.d(
                                     Config.LOGTAG,
                                     "ConversationsActivity.commitAttachments() - attaching file to"
                                         + " conversations. CHOOSE_FILE/RECORD_VOICE/RECORD_VIDEO");
                             attachFileToConversation(
-                                    conversation, attachment.getUri(), attachment.getMime());
+                                    conversation,
+                                    attachment.getUri(),
+                                    attachment.getMime(),
+                                    replyToId,
+                                    replyToJid);
                         }
                     }
                     mediaPreviewAdapter.notifyDataSetChanged();
                     toggleInputMethod();
+                    clearReply();
                 };
         if (conversation == null
                 || conversation.getMode() == Conversation.MODE_MULTI
@@ -1516,6 +1546,13 @@ public class ConversationFragment extends XmppFragment
         messageListAdapter.setOnContactPictureLongClicked(this);
         messageListAdapter.setOnQuoteListener(this);
         messageListAdapter.setOnReplyClicked(this);
+        messageListAdapter.setReplySwipeCallback(
+                new MessageReplySwipeCallback(
+                        requireContext(),
+                        binding.messagesView,
+                        messageListAdapter,
+                        this::isReplySwipeEnabled,
+                        this::setupReply));
         binding.messagesView.setAdapter(messageListAdapter);
 
         registerForContextMenu(binding.messagesView);
@@ -1644,6 +1681,14 @@ public class ConversationFragment extends XmppFragment
         return conversation.getAccount().getJid().asBareJid();
     }
 
+    private boolean isReplySwipeEnabled() {
+        final Conversation c = this.conversation;
+        // read-only conversations (e.g. not participating in a group chat) can not reply
+        return c != null
+                && (c.getMode() == Conversational.MODE_SINGLE
+                        || c.getMucOptions().participating());
+    }
+
     @Override
     public void onReplyClicked(final Message original) {
         if (this.binding == null) {
@@ -1657,27 +1702,7 @@ public class ConversationFragment extends XmppFragment
             return;
         }
         binding.messagesView.smoothScrollToPosition(position);
-        // briefly flash the original message once it is (or if it already is) visible
-        binding.messagesView.post(
-                () -> {
-                    if (this.binding == null) {
-                        return;
-                    }
-                    final int first = binding.messagesView.getFirstVisiblePosition();
-                    final View child = binding.messagesView.getChildAt(position - first);
-                    if (child != null) {
-                        child.animate()
-                                .alpha(0.3f)
-                                .setDuration(200)
-                                .withEndAction(
-                                        () ->
-                                                child.animate()
-                                                        .alpha(1f)
-                                                        .setDuration(400)
-                                                        .start())
-                                .start();
-                    }
-                });
+        messageListAdapter.highlightMessage(original.getUuid());
     }
 
     @Override
