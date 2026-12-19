@@ -141,6 +141,7 @@ public class MessageAdapter extends ArrayAdapter<Message> {
     private View.OnTouchListener replySwipeCallback = null;
     private String highlightedUuid = null;
     private final Set<String> selectedMessageUuids = new HashSet<>();
+    private boolean textSelectionActive = false;
     private OnSelectionChanged onSelectionChanged = null;
     private final GestureDetector doubleTapDetector;
     private View doubleTapView = null;
@@ -284,7 +285,11 @@ public class MessageAdapter extends ArrayAdapter<Message> {
             return;
         }
         selectedMessageUuids.clear();
-        notifyDataSetChanged();
+        if (!textSelectionActive) {
+            notifyDataSetChanged();
+        }
+        // while a word selection ActionMode is active the re-render is deferred to
+        // onDestroyActionMode so the selection handles are not dismissed
         notifySelectionChanged();
     }
 
@@ -732,12 +737,42 @@ public class MessageAdapter extends ArrayAdapter<Message> {
         viewHolder.messageBody().setText(body);
         viewHolder.messageBody().setMovementMethod(ClickableMovementMethod.getInstance());
         final TextView messageBody = viewHolder.messageBody();
-        messageBody.setTextIsSelectable(true);
+        final boolean textSelectable = isInSelectionMode() || textSelectionActive;
+        if (textSelectable) {
+            messageBody.setOnLongClickListener(
+                    v -> {
+                        if (isInSelectionMode()) {
+                            // a word selection is about to start; mark it as active
+                            // so the re-render triggered by leaving the multi
+                            // selection does not dismiss it again
+                            textSelectionActive = true;
+                            clearSelection();
+                        }
+                        // returning false lets the TextView start the native word
+                        // selection with the quote action mode
+                        return false;
+                    });
+            messageBody.setTextIsSelectable(true);
+        } else {
+            // in normal mode the text is not selectable so long press and double
+            // tap anywhere on the message are handled by the bubble (multi
+            // selection and context menu); links stay clickable through the
+            // movement method
+            messageBody.setOnLongClickListener(null);
+            messageBody.setTextIsSelectable(false);
+        }
         messageBody.setCustomSelectionActionModeCallback(
                 new ActionMode.Callback() {
 
                     @Override
                     public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+                        textSelectionActive = true;
+                        if (isInSelectionMode()) {
+                            // word selection and multi selection are mutually
+                            // exclusive; the re-render is deferred because
+                            // textSelectionActive is already set
+                            clearSelection();
+                        }
                         if (mOnQuoteListener != null) {
                             menu.add(
                                     Menu.NONE,
@@ -766,8 +801,13 @@ public class MessageAdapter extends ArrayAdapter<Message> {
                     }
 
                     @Override
-                    public void onDestroyActionMode(ActionMode mode) {}
-                    });
+                    public void onDestroyActionMode(ActionMode mode) {
+                        textSelectionActive = false;
+                        // re-render so the text becomes non selectable again once
+                        // the word selection is closed
+                        notifyDataSetChanged();
+                    }
+                });
     }
 
     private void quoteSelection(final TextView messageBody) {
