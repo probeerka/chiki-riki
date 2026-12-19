@@ -271,7 +271,10 @@ module:hook("iq-get/bare/" .. XMLNS .. ":query", function(event)
     local query_el = stanza:get_child("query", XMLNS);
     local filter_jid = query_el and query_el.attr.jid and jid_bare(query_el.attr.jid);
 
-    local reply = st.reply(stanza):tag("query", { xmlns = XMLNS });
+    -- st.reply():tag() возвращает дочерний элемент (query), а не iq;
+    -- отправлять клиенту нужно именно iq, поэтому держим их отдельно
+    local reply = st.reply(stanza);
+    local query = reply:tag("query", { xmlns = XMLNS });
     local all_items = store:get(username);
 
     if all_items then
@@ -287,7 +290,7 @@ module:hook("iq-get/bare/" .. XMLNS .. ":query", function(event)
         table.sort(sorted, function(a, b) return a.deliver_at < b.deliver_at; end);
 
         for _, item in ipairs(sorted) do
-            reply:tag("item", {
+            query:tag("item", {
                 id = item.id,
                 to = item.to,
                 deliver_at = tostring(item.deliver_at),
